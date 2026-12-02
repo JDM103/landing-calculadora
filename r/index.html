@@ -115,8 +115,9 @@
     transform:translateX(-50%); width:235px; max-width:64vw; background:#0d0f14; border:1px solid var(--bd);
     border-radius:10px; padding:9px 11px; font-size:11.5px; font-weight:400; line-height:1.5; color:var(--gris);
     text-transform:none; letter-spacing:0; opacity:0; pointer-events:none; transition:opacity .15s; z-index:60;
-    text-align:left; white-space:normal; }
-  .ayuda:hover::after{ opacity:1; }
+    text-align:left; white-space:normal; display:none; }
+  /* escondido con display (no solo opacity): invisible igual ensanchaba la página en el celular */
+  .ayuda:hover::after{ opacity:1; display:block; }
 
   /* ===== señal ===== */
   .estado{ display:flex; align-items:center; gap:10px; border-radius:12px; padding:10px 14px; margin-bottom:12px;
@@ -127,6 +128,9 @@
   .estado.dentro .pto{ background:var(--menta); box-shadow:0 0 10px rgba(99,252,175,.7); }
   .estado.fuera{ border-color:rgba(224,82,90,.55); background:#1c1215; }
   .estado.fuera .pto{ background:var(--rojo); box-shadow:0 0 10px rgba(224,82,90,.7); }
+  .estado.neutro{ border-color:var(--bd); background:var(--input); flex-wrap:wrap; }
+  .estado.alerta{ border-color:rgba(224,176,122,.6); background:rgba(224,176,122,.07); }
+  .estado.alerta .pto{ background:var(--ambar); box-shadow:0 0 10px rgba(224,176,122,.7); }
   .grafico{ position:relative; height:250px; background:var(--input); border:1px solid var(--bd); border-radius:12px; }
   .grafico canvas{ display:block; width:100%; height:100%; }
   .grafico .msg{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
@@ -315,6 +319,8 @@
   <b>Maqueta con datos inventados</b> · escenario:
   <button data-esc="normal" class="on">Mercado normal</button>
   <button data-esc="cerca">Cerca de la salida</button>
+  <button data-esc="bajo">Bajo la línea entre semana</button>
+  <button data-esc="viernes">Viernes bajo la línea</button>
   <button data-esc="fuera">Fuera del mercado</button>
 </div>
 
@@ -556,6 +562,11 @@ function nombreActivo(x, sym){
 
 function render(){
   var d=D, x=derivar(d), f=faseDe(x), sen=d.senal||null;
+  // La señal se lee con el MISMO dato fresco del gráfico (la serie que llega en cada carga),
+  // no con la fila que guardó el cron del viernes anterior. Lo que diga esa lectura manda
+  // en todo el dashboard (recuadro de estado, "qué pasa el viernes" y la mezcla del plan).
+  var L=(x.plan.timing && d.serie && d.serie.c && d.serie.c.length>45)? lecturaSenal(d.serie, sen, d._hoy) : null;
+  if(L) sen=Object.assign({}, sen||{}, { estado:L.estado });
   var dist=(x.m.distribucion&&x.m.distribucion.length)? x.m.distribucion:null;
   var restoDist=dist? Math.max(0,100-dist.reduce(function(s,f2){return s+(+f2.pct||0);},0)):0;
   var distSlices=null;
@@ -729,13 +740,9 @@ function render(){
   +(x.plan.timing?
   '<div class="card">'
     +'<h2>Señal de salida</h2>'
-    +'<p class="lede">Una vez por semana, el viernes al cierre, se revisa el Nasdaq contra su máximo de 39 semanas. Nada más. El resto de la semana no se mira.</p>'
-    +(sen? '<div class="estado '+(sen.estado==="dentro"?"dentro":"fuera")+'"><div class="pto"></div><div>'
-      +(sen.estado==="dentro"? '<b>Estás DENTRO del mercado.</b>':'<b>Estás FUERA del mercado</b> (a resguardo en efectivo).')
-      +' Semana del '+sen.semana+'.'
-      +(typeof sen.distancia==="number"? ' El cierre quedó a <b class="num">'+(+sen.distancia).toFixed(1)+'%</b> del máximo.':'')
-      +'</div></div>' : '')
-    +(d.serie && d.serie.c && d.serie.c.length>45?
+    +'<p class="lede"><b style="color:var(--crema)">Viernes chequeamos, lunes ejecutamos.</b> Cada viernes al cierre se compara el Nasdaq con su máximo de 39 semanas. Si cierra debajo de la <b style="color:var(--rojo)">línea roja</b> (18% abajo del máximo), la estrategia dice fuera. Para volver tiene que cerrar un viernes en la <b style="color:#7C8FF7">línea azul</b> (6% abajo del máximo) o más arriba. Entre semana no se decide nada.</p>'
+    +(L? senalHTML(L) : '')
+    +(L?
       '<div class="grafico"><canvas id="cv-senal"></canvas></div>'
       +'<div class="leyenda">'
         +'<span><i style="background:var(--menta)"></i>Nasdaq (cierre semanal)</span>'
@@ -743,8 +750,7 @@ function render(){
         +'<span><i style="background:var(--rojo)"></i>Línea de salida (−18%)</span>'
         +'<span><i style="background:var(--peri)"></i>Línea de reentrada (−6%)</span>'
       +'</div>'
-      +'<div class="regla" id="regla-senal"></div>'
-      : '<div class="regla">La regla: si un viernes el cierre queda <b>18% o más abajo</b> del máximo de 39 semanas, el lunes se sale a efectivo. Estando afuera, si un viernes vuelve a <b>−6% o mejor</b>, el lunes se reentra. Así de aburrido, a propósito.</div>')
+      : '')
   +'</div>'
   : '<div class="card"><h2>Señal de salida</h2><p class="lede">Tu plan no usa la señal de timing: te quedás invertido siempre y el riesgo se maneja solo con tu mezcla. Menos movimientos, cero decisiones de mercado.</p></div>')
 
@@ -769,7 +775,7 @@ function render(){
   dibujarPie(x);
 
   // gráficos
-  if(d.serie && d.serie.c && d.serie.c.length>45 && x.plan.timing) dibujarSenal(d.serie, sen);
+  if(L) dibujarSenal(d.serie, sen);
   dibujarGradiente(x);
 
   // eventos
@@ -1408,6 +1414,59 @@ function demoSerieHist(per){
   return {t:t, eq:eq, perf:perf};
 }
 
+/* ================= lectura de la señal con el dato más fresco ================= */
+// Regla de la casa (la misma de senal-viernes): salir si el cierre del VIERNES queda más de
+// 18% bajo el máximo de 39 cierres semanales; reentrar si un viernes vuelve a −6% o mejor.
+var REGLA={ salida:18, reentrada:6 };
+function hoyNY(){ try{ return new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"}); }
+  catch(e){ return new Date().toISOString().slice(0,10); } }
+function masDias(iso,n){ return new Date(new Date(iso+"T00:00:00Z").getTime()+n*864e5).toISOString().slice(0,10); }
+function viernesDe(iso){ return masDias(iso, 5-new Date(iso+"T00:00:00Z").getUTCDay()); }
+function diaLargo(iso){ var d=new Date(iso+"T00:00:00Z");
+  return ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"][d.getUTCDay()]+" "+d.getUTCDate()+" "+mesCorto(iso); }
+// La serie trae un cierre por semana: el último día con mercado de cada una (la semana en
+// curso viene con su cierre más reciente). Devuelve el número de hoy contra las líneas y el
+// estado: parte de lo que decidió el cron y le aplica la regla a cada semana YA CERRADA que
+// el cron todavía no haya visto. Así el dashboard nunca queda atrás de su propio gráfico.
+function lecturaSenal(serie, sen, hoy){
+  var c=serie.c, t=serie.t, n=c.length;
+  function max39(i){ var m=0; for(var j=Math.max(0,i-39);j<=i;j++) if(c[j]>m) m=c[j]; return m; }
+  hoy=hoy||hoyNY();
+  var f=t[n-1], vie=viernesDe(f);
+  // cerró si el último dato ES el del viernes, o si ya es lunes (viernes feriado: manda el jueves)
+  var cerrada= f===vie || hoy>=masDias(vie,3);
+  var estado=(sen && sen.estado==="fuera")? "fuera":"dentro", cambio=-1, ultC= cerrada? n-1 : n-2;
+  if(sen && sen.semana){
+    for(var i=0;i<=ultC;i++){
+      if(t[i]<=sen.semana) continue;
+      var di=(c[i]/max39(i)-1)*100;
+      if(estado==="dentro" && di< -REGLA.salida){ estado="fuera"; cambio=i; }
+      else if(estado==="fuera" && di>= -REGLA.reentrada){ estado="dentro"; cambio=i; }
+    }
+  }
+  var mx=max39(n-1), L={ hoy:hoy, fecha:f, cierre:c[n-1], max:mx, dist:(c[n-1]/mx-1)*100,
+    salida:mx*(1-REGLA.salida/100), reent:mx*(1-REGLA.reentrada/100),
+    viernes:vie, cerrada:cerrada, estado:estado, cambio:null };
+  if(cambio>=0){
+    var mc=max39(cambio), lun=masDias(viernesDe(t[cambio]),3);
+    // "recién": la orden todavía no se ejecuta o se ejecuta hoy (el lunes siguiente al viernes)
+    L.cambio={ fecha:t[cambio], cierre:c[cambio], lunes:lun, recien: hoy<=lun,
+      linea: estado==="fuera"? mc*(1-REGLA.salida/100) : mc*(1-REGLA.reentrada/100) };
+  }
+  return L;
+}
+// Recuadro de la señal: SOLO los números exactos de las dos líneas y el último cierre. NO dice
+// si el cliente está dentro o fuera: eso depende de cuándo se ejecutó cada cuenta, es del
+// asesor y vive en /panel (corrección de Jose, 2 dic 2026: el "estás DENTRO" confundía).
+function senalHTML(L){
+  var N=function(v){ return '<b class="num">'+Math.round(v).toLocaleString("en-US")+'</b>'; };
+  return '<div class="estado neutro"><div>'
+    +'Último cierre ('+diaLargo(L.fecha)+'): '+N(L.cierre)+'. '
+    +'<span style="color:var(--rojo)">Línea de salida:</span> '+N(L.salida)+'. '
+    +'<span style="color:#7C8FF7">Línea de reentrada:</span> '+N(L.reent)+'.'
+    +'</div></div>';
+}
+
 /* ================= gráfico de la señal ================= */
 function prepCanvas(id){
   var cv=$(id); if(!cv) return null;
@@ -1425,9 +1484,9 @@ function dibujarSenal(serie, sen, hover){
   for(var i=0;i<n;i++){
     var d0=Math.max(0,i-39), mx=0;
     for(var j=d0;j<=i;j++) if(c[j]>mx) mx=c[j];
-    max39.push(mx); salida.push(mx*0.82); reent.push(mx*0.94);
+    max39.push(mx); salida.push(mx*(1-REGLA.salida/100)); reent.push(mx*(1-REGLA.reentrada/100));
   }
-  var padL=8,padR=86,padT=14,padB=22;
+  var padL=8,padR=108,padT=14,padB=22;
   var mn=Math.min(Math.min.apply(null,c), Math.min.apply(null,salida))*0.985;
   var mx2=Math.max.apply(null,max39)*1.01;
   var X=function(i){ return padL+(i/(n-1))*(W-padL-padR); };
@@ -1455,9 +1514,17 @@ function dibujarSenal(serie, sen, hover){
   function tag(y, txt, color){
     g.fillStyle=color; g.fillText(txt, W-padR+6, y+4);
   }
-  tag(Y(c[n-1]), "hoy "+Math.round(c[n-1]).toLocaleString("en-US"), "#FEF9F3");
-  tag(Y(salida[n-1]), "salida "+Math.round(salida[n-1]).toLocaleString("en-US"), "#E0525A");
-  tag(Y(reent[n-1]), "reentrada", "#7C8FF7");
+  // las tres etiquetas se separan si quedan encimadas (pasa justo cuando el cierre está
+  // pegado a una línea, que es cuando más importa leerlas)
+  var tags=[ {y:Y(c[n-1]), t:"cierre "+Math.round(c[n-1]).toLocaleString("en-US"), col:"#FEF9F3"},
+             {y:Y(salida[n-1]), t:"salida "+Math.round(salida[n-1]).toLocaleString("en-US"), col:"#E0525A"},
+             {y:Y(reent[n-1]), t:"reentrada "+Math.round(reent[n-1]).toLocaleString("en-US"), col:"#7C8FF7"} ].sort(function(a,b){ return a.y-b.y; });
+  for(var k=1;k<tags.length;k++){
+    var falta=14-(tags[k].y-tags[k-1].y);
+    if(falta>0){ tags[k-1].y-=falta/2; tags[k].y+=falta/2; }
+  }
+  if(tags[1].y-tags[0].y<14) tags[0].y=tags[1].y-14;
+  tags.forEach(function(q){ tag(q.y, q.t, q.col); });
   // fechas extremos
   g.fillStyle="#9AA1AB"; g.font="10px 'Bai Jamjuree'"; g.textAlign="left";
   g.fillText(t[0], padL+2, H-7);
@@ -1469,13 +1536,21 @@ function dibujarSenal(serie, sen, hover){
     g.strokeStyle="rgba(255,255,255,.25)"; g.setLineDash([3,3]);
     g.beginPath(); g.moveTo(hx,padT); g.lineTo(hx,H-padB); g.stroke(); g.setLineDash([]);
     g.fillStyle="#FEF9F3"; g.beginPath(); g.arc(hx,Y(c[hover]),3.5,0,7); g.fill();
-    var dv=(c[hover]/max39[hover]-1)*100;
-    var txt=t[hover]+"  "+Math.round(c[hover]).toLocaleString("en-US")+"  ("+dv.toFixed(1)+"% del máx.)";
+    // puntos sobre las dos líneas en esa semana
+    g.fillStyle="#E0525A"; g.beginPath(); g.arc(hx,Y(salida[hover]),3,0,7); g.fill();
+    g.fillStyle="#7C8FF7"; g.beginPath(); g.arc(hx,Y(reent[hover]),3,0,7); g.fill();
+    // cajita con los tres números exactos de esa semana: cierre, reentrada y salida
+    var dv=(c[hover]/max39[hover]-1)*100, F=function(v){ return Math.round(v).toLocaleString("en-US"); };
+    var filas=[ {t:t[hover]+"  cierre "+F(c[hover])+"  ("+dv.toFixed(1)+"% del máx.)", col:"#FEF9F3"},
+                {t:"reentrada "+F(reent[hover]), col:"#7C8FF7"},
+                {t:"salida "+F(salida[hover]), col:"#E0525A"} ];
     g.font="700 11.5px 'Bai Jamjuree'";
-    var tw=g.measureText(txt).width+14, bx=Math.min(Math.max(hx-tw/2,padL), W-padR-tw), by=padT+2;
+    var tw=0; filas.forEach(function(q){ tw=Math.max(tw,g.measureText(q.t).width); }); tw+=14;
+    var alto=8+filas.length*15, bx=Math.max(padL, Math.min(hx-tw/2, W-padR-tw)), by=padT+2;
     g.fillStyle="rgba(13,15,20,.94)"; g.strokeStyle="#2a3140";
-    g.beginPath(); g.roundRect(bx,by,tw,20,6); g.fill(); g.stroke();
-    g.fillStyle="#FEF9F3"; g.textAlign="left"; g.fillText(txt,bx+7,by+14);
+    g.beginPath(); g.roundRect(bx,by,tw,alto,6); g.fill(); g.stroke();
+    g.textAlign="left";
+    filas.forEach(function(q,k){ g.fillStyle=q.col; g.fillText(q.t,bx+7,by+15+k*15); });
   }
   p.cv.onmousemove=function(ev){
     var r=p.cv.getBoundingClientRect(), mxp=ev.clientX-r.left;
@@ -1483,24 +1558,6 @@ function dibujarSenal(serie, sen, hover){
     dibujarSenal(serie, sen, Math.max(0,Math.min(n-1,i3)));
   };
   p.cv.onmouseleave=function(){ dibujarSenal(serie, sen); };
-
-  // texto de la regla con los números de hoy
-  var el=$("regla-senal");
-  if(el){
-    var dist=(c[n-1]/max39[n-1]-1)*100;
-    var dentro=!sen || sen.estado==="dentro";
-    if(dentro){
-      var caida=(salida[n-1]/c[n-1]-1)*100; // % que falta caer para tocar la salida
-      el.innerHTML='La regla: si un viernes el Nasdaq cierra en la <b style="color:var(--rojo)">línea roja</b> o más abajo (−18% del máximo de 39 semanas), '
-        +'<b>el lunes siguiente se sale a efectivo</b>. Hoy el cierre va <b class="num">'+Math.abs(dist).toFixed(1)+'%</b> abajo del máximo: '
-        +'tendría que caer <b class="num">'+Math.abs(caida).toFixed(1)+'%</b> más (hasta '+Math.round(salida[n-1]).toLocaleString("en-US")+' puntos) para que toque salir. Nosotros lo vigilamos cada viernes y te avisamos.';
-    } else {
-      var subida=(reent[n-1]/c[n-1]-1)*100;
-      el.innerHTML='Estás a resguardo. La regla de vuelta: cuando un viernes el Nasdaq cierre en la <b style="color:var(--peri)">línea azul</b> o más arriba (−6% del máximo), '
-        +'<b>el lunes siguiente se reentra</b>. Hoy faltaría que suba <b class="num">'+Math.abs(subida).toFixed(1)+'%</b> (hasta '
-        +Math.round(reent[n-1]).toLocaleString("en-US")+' puntos). Nosotros lo vigilamos cada viernes y te avisamos.';
-    }
-  }
 }
 
 /* ================= gráfico de la gradiente ================= */
@@ -1636,7 +1693,7 @@ function vista(id){
   ["v-entrar","v-olvido","v-reset"].forEach(function(v){ $(v).style.display= v===id? "":"none"; });
 }
 $("entrar").addEventListener("click", async function(){
-  var correo=$("correo").value.trim().toLowerCase(), clave=$("clave").value.trim();
+  var correo=$("correo").value.replace(/\s+/g,"").toLowerCase(), clave=$("clave").value.trim();
   if(!correo || !clave){ $("err").style.display="block"; $("err").textContent="Escribí tu correo y tu clave."; return; }
   var b=$("entrar"); b.disabled=true; b.textContent="Abriendo…"; $("err").style.display="none";
   try{
@@ -1656,7 +1713,7 @@ $("ir-olvido").addEventListener("click", function(e){ e.preventDefault();
   $("correo-olvido").value=$("correo").value; vista("v-olvido"); });
 $("volver-entrar").addEventListener("click", function(e){ e.preventDefault(); vista("v-entrar"); });
 $("pedir").addEventListener("click", async function(){
-  var correo=$("correo-olvido").value.trim().toLowerCase();
+  var correo=$("correo-olvido").value.replace(/\s+/g,"").toLowerCase();
   var b=$("pedir"), eo=$("err-olvido"), ok=$("ok-olvido");
   eo.style.display="none"; ok.style.display="none";
   if(correo.indexOf("@")<1){ eo.style.display="block"; eo.textContent="Escribí tu correo completo."; return; }
@@ -1689,7 +1746,7 @@ var TOKEN_RESET=null;
   if(DEMO){
     $("demobar").style.display="flex";
     var esc0=location.hash.replace("#demo","").replace("-","");
-    ESCENARIO=(esc0==="cerca"||esc0==="fuera")? esc0 : "normal";
+    ESCENARIO=(["cerca","bajo","viernes","fuera"].indexOf(esc0)>=0)? esc0 : "normal";
     Array.prototype.forEach.call(document.querySelectorAll("#demobar button"), function(b){
       b.classList.toggle("on", b.getAttribute("data-esc")===ESCENARIO);
       b.addEventListener("click", function(){
@@ -1742,22 +1799,30 @@ var TOKEN_RESET=null;
 
 /* ================= maqueta (#demo) ================= */
 function demoSerieSemanal(escenario){
-  // ~110 cierres semanales del "Nasdaq" con un techo y una caída según el escenario
+  // ~110 cierres semanales del "Nasdaq" con un techo y una caída según el escenario.
+  // Fechas como las reales: un viernes por semana y, al final, la semana en curso con su
+  // cierre del miércoles (o el viernes ya cerrado en el escenario "viernes").
   var n=110, c=[], t=[], v=14500;
-  var caidaFinal= escenario==="fuera"? 0.26 : escenario==="cerca"? 0.135 : 0.032;
+  var caidaFinal= escenario==="fuera"? 0.26 : (escenario==="bajo"||escenario==="viernes")? 0.195
+    : escenario==="cerca"? 0.135 : 0.032;
   var semCaida= escenario==="normal"? 6 : 16;
+  var hoy=new Date().toISOString().slice(0,10), dow=new Date(hoy+"T00:00:00Z").getUTCDay();
+  // "viernes": el último dato es el viernes más reciente (hoy incluido). El resto: el
+  // miércoles más reciente, con los viernes anteriores detrás.
+  var ult= escenario==="viernes"? masDias(hoy, -((dow+2)%7)) : masDias(hoy, -((dow+4)%7));
+  var vie= escenario==="viernes"? ult : masDias(ult,-5);
   for(var i=0;i<n;i++){
     var drift= i<n-semCaida? 0.0035 : -(caidaFinal/semCaida)*1.9;
     var ruido=Math.sin(i*1.7)*0.006+Math.sin(i*0.41)*0.004;
     v*=1+drift+ruido;
     c.push(Math.round(v));
-    var d=new Date(Date.now()-(n-1-i)*7*864e5);
-    t.push(d.toISOString().slice(0,10));
+    t.push(i===n-1? ult : masDias(vie, -7*(n-1-i)+(escenario==="viernes"? 0:7)));
   }
   // ajusta el final exacto a la distancia deseada vs máx 39
   var mx=0; for(var j=Math.max(0,n-40);j<n;j++) if(c[j]>mx) mx=c[j];
   c[n-1]=Math.round(mx*(1-caidaFinal));
-  return {t:t, c:c};
+  // "hoy" de la maqueta: el miércoles del último dato, o el sábado después del viernes
+  return {t:t, c:c, hoy: escenario==="viernes"? masDias(vie,1) : ult};
 }
 function demoDatos(escenario){
   var fuera=escenario==="fuera";
@@ -1765,7 +1830,7 @@ function demoDatos(escenario){
   var n=serie.c.length, mx=0;
   for(var j=Math.max(0,n-40);j<n;j++) if(serie.c[j]>mx) mx=serie.c[j];
   var dist=(serie.c[n-1]/mx-1)*100;
-  var hoyISO=new Date().toISOString().slice(0,10);
+  var semAnt=serie.t[n-2];   // lo último que vio el cron: el viernes anterior
   var equity= fuera? 852000: 876400, cash= fuera? 36000: 36400;
   var meses=[], eq=560000;
   for(var k=11;k>=0;k--){
@@ -1795,8 +1860,8 @@ function demoDatos(escenario){
       distribucion:[ {tipo:"etf", sym:"QQQ", pct:30}, {tipo:"etf", sym:"QLD", pct:20}, {tipo:"fpf", pct:50} ],
       plan:{ f1:"TQQQ", f2:"SPY", f3:"SJC", p1:70, p2:100, ff:70, timing:true } },
     snapshots: meses,
-    senal:{ semana:hoyISO, estado: fuera? "fuera":"dentro", distancia:dist, max39:mx, cierre:serie.c[n-1] },
-    serie: serie,
+    senal:{ semana:semAnt, estado: fuera? "fuera":"dentro", distancia:dist, max39:mx, cierre:serie.c[n-1] },
+    serie: {t:serie.t, c:serie.c}, _hoy: serie.hoy,
     pico: 0.75,
     nota_jose: "Ya ejecuté tu cambio: 30% a QQQ y 20% a QLD quedaron comprados el lunes. Tu aporte de setiembre todavía no entra — cuando lo mandés, yo lo acomodo.",
     _claveInicial: escenario==="normal"   // en la maqueta se ve el aviso de cambiar la clave
