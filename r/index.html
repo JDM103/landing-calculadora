@@ -284,6 +284,9 @@
   .dist-sjcbar{ height:24px; border-radius:999px; border:1.5px dashed var(--f3); color:var(--f3);
     font-size:10px; font-weight:800; letter-spacing:1px; display:flex; align-items:center; justify-content:center;
     background:repeating-linear-gradient(45deg, rgba(76,175,125,.22) 0 6px, rgba(76,175,125,.06) 6px 12px); }
+  .dist-nota{ margin-top:10px; font-size:13px; color:var(--gris); background:var(--card2); border:1px solid var(--bd);
+    border-radius:10px; padding:9px 12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .dist-nota b{ color:var(--crema); }
   .dist-btn{ margin-top:12px; background:transparent; border:1.5px solid var(--menta); color:var(--menta);
     border-radius:999px; padding:10px 22px; font-family:inherit; font-size:14px; font-weight:800; cursor:pointer; }
   .dist-btn:hover{ background:rgba(99,252,175,.12); }
@@ -420,11 +423,20 @@
 <div class="modal" id="modal-dist">
   <div class="caja2">
     <h3>Repartir tu plata</h3>
-    <div class="sub3">Decidí cuánto va a qué cosa — podés escribir el <b>%</b> o directo los <b>dólares</b>, sobre tu capital total.
-    El <b>Freedom Point Plan</b> es tu plan de fases con su gradiente; <b>Cash</b> es la cuenta high-yield de Alpaca;
-    lo demás son ETFs fijos. Lo que sume menos de 100% queda en efectivo.</div>
+    <div class="sub3">Decidí cuánto va a qué cosa. El <b>Freedom Point Plan</b> es tu plan de fases con su gradiente;
+    <b>Cash</b> es la cuenta high-yield de Alpaca; lo demás son ETFs fijos.</div>
+    <div class="hbtns" style="margin-bottom:6px">
+      <button type="button" data-dm="pct">Por porcentajes</button>
+      <button type="button" data-dm="monto">Por montos</button>
+    </div>
+    <div class="nota3" id="dist-modo-txt" style="margin:0 0 10px"></div>
     <div id="dist-filas"></div>
     <button class="dist-add" id="dist-add">+ agregar otra fila</button>
+    <div style="margin-top:12px">
+      <label for="dist-nota" style="display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--gris-sec); font-weight:800; margin-bottom:4px">Notas para Jose (opcional)</label>
+      <textarea id="dist-nota" maxlength="500" rows="2" placeholder="Ej.: los $10,000 de cash son para una compra en marzo."
+        style="width:100%; box-sizing:border-box; background:var(--input); border:1px solid var(--bd); border-radius:9px; color:var(--crema); font-family:inherit; font-size:13.5px; padding:9px 11px; resize:vertical"></textarea>
+    </div>
     <div style="margin-top:14px; border-top:1px solid var(--bd); padding-top:12px">
       <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--f3); font-weight:800; margin-bottom:2px">San José Capital · renta fija en CR, aparte de Alpaca</div>
       <div class="e-grid" style="margin-top:4px">
@@ -568,7 +580,11 @@ function render(){
   var L=(x.plan.timing && d.serie && d.serie.c && d.serie.c.length>45)? lecturaSenal(d.serie, sen, d._hoy) : null;
   if(L) sen=Object.assign({}, sen||{}, { estado:L.estado });
   var dist=(x.m.distribucion&&x.m.distribucion.length)? x.m.distribucion:null;
-  var restoDist=dist? Math.max(0,100-dist.reduce(function(s,f2){return s+(+f2.pct||0);},0)):0;
+  // Reparto "por montos": el cliente fijó dólares por pieza (ej. $5,000 al plan y $10,000 en
+  // cash). Se muestra el monto que pidió, no un % de lo que la cuenta vale hoy.
+  var distMonto= !!dist && x.m.distribucion_modo==="monto";
+  var distNota= String(x.m.distribucion_nota||"").trim();
+  var restoDist=(dist && !distMonto)? Math.max(0,100-dist.reduce(function(s,f2){return s+(+f2.pct||0);},0)):0;
   var distSlices=null;
   if(dist){
     var colDist=["#7C8FF7","#E0B07A","#e0796b","#5bc8b0","#9AA1AB"], ci=0;
@@ -576,7 +592,7 @@ function render(){
     // (su propia barra despegada), nunca mezclado en la barra del portafolio
     distSlices=[];
     dist.forEach(function(f2){
-      var p2=+f2.pct||0, usd=p2/100*x.equity;
+      var p2=+f2.pct||0, usd= distMonto? (+f2.monto||0) : p2/100*x.equity;
       if(f2.tipo==="fpf") distSlices.push({ v:p2, usd:usd, c:"var(--menta)", t:"Freedom Point Plan" });
       else if(f2.sym==="CASH") distSlices.push({ v:p2, usd:usd, c:"#7d8697", t:"Cash · ~"+TASA_CASH+"%" });
       else distSlices.push({ v:p2, usd:usd, c:colDist[(ci++)%colDist.length], t:f2.sym });
@@ -635,8 +651,9 @@ function render(){
         return '<div class="subsec">Lo que pediste</div>'
         +'<div class="dist-tiles">'+distSlices.map(function(s2){
           return '<div class="dist-tile"><div class="n"><i style="background:'+s2.c+'"></i>'+esc(s2.t)+'</div>'
-            +'<div class="p num">'+(+s2.v).toFixed(0)+'%</div>'
-            +'<div class="d num">≈ '+fmt(s2.usd)+'</div></div>';
+            +(distMonto?
+              '<div class="p num">'+fmt(s2.usd)+'</div><div class="d">monto que pediste</div></div>'
+              : '<div class="p num">'+(+s2.v).toFixed(0)+'%</div><div class="d num">≈ '+fmt(s2.usd)+'</div></div>');
         }).join("")
         +(x.sjcExt>0?
           '<div class="dist-tile sjct"><div class="n"><i style="background:transparent; border:1.5px dashed var(--f3)"></i>San José Capital · aparte</div>'
@@ -644,7 +661,8 @@ function render(){
           +'<div class="d num">'+(sjD? (isFinite(+sjD.tasa)? +sjD.tasa:8)+'% anual':'renta fija')
             +(sjD&&sjD.moneda==="CRC"? ' · ₡'+Math.round(+sjD.monto||0).toLocaleString("en-US")+' al ₡'+(+sjD.tc||510):'')
             +' · '+(x.totalPat>0? (x.sjcExt/x.totalPat*100).toFixed(0):0)+'% de tu patrimonio</div></div>':'')
-        +'</div>';
+        +'</div>'
+        +(distNota? '<div class="dist-nota"><b>Tu nota:</b> '+esc(distNota)+'</div>':'');
       })()
       +'<button class="dist-btn" id="ed-dist">✎ Cambiar mi reparto</button>'
       : '<p class="lede" style="font-size:14.5px; margin-top:12px">Hoy vas <b>100% con el Freedom Point Plan</b>. Si querés dedicarle un % fijo a algún ETF puntual — por ejemplo 30% QQQ y el resto al plan — pedilo acá y Jose lo ejecuta.</p>'
@@ -1079,11 +1097,14 @@ function nombreDist(f){
 function distTexto(d){
   return d.map(function(f){ return (+f.pct)+"% "+nombreDist(f); }).join(" · ");
 }
+var DIST_MODO="pct";   // "pct": % del capital · "monto": dólares fijos por pieza
 function abrirDist(){
   var d=(D.meta&&D.meta.distribucion)||[];
-  DIST_ED = d.length? d.map(function(f){ return {tipo:f.tipo, sym:f.sym||"", pct:+f.pct}; })
-    : [{tipo:"fpf", sym:"", pct:100}];
   DIST_EQ=derivar(D).equity;
+  DIST_MODO= (D.meta&&D.meta.distribucion_modo==="monto")? "monto":"pct";
+  DIST_ED = d.length? d.map(function(f){ return {tipo:f.tipo, sym:f.sym||"", pct:+f.pct, monto:+f.monto||usdDe(+f.pct)}; })
+    : [{tipo:"fpf", sym:"", pct:100, monto:DIST_EQ>0? Math.round(DIST_EQ):0}];
+  $("dist-nota").value=(D.meta&&D.meta.distribucion_nota)||"";
   var sj=(D.meta||{}).sjc || { monto:+((D.meta||{}).sjc_capital)||0, moneda:"USD", tc:TC_DEF, tasa:8 };
   $("sjc-mon").value= sj.moneda==="CRC"? "CRC":"USD";
   $("dist-sjc").value= sj.monto>0? Math.round(sj.monto).toLocaleString("en-US"):"";
@@ -1094,6 +1115,19 @@ function abrirDist(){
   pintarDistFilas();
   $("modal-dist").classList.add("on");
 }
+// % de cada fila cuando el reparto va por montos: su parte de la suma pedida
+function pctDeMontos(){
+  var S=DIST_ED.reduce(function(s,f){ return s+(+f.monto||0); },0);
+  DIST_ED.forEach(function(f){ f.pct= S>0? Math.round((+f.monto||0)/S*1000)/10 : 0; });
+}
+Array.prototype.forEach.call(document.querySelectorAll("[data-dm]"), function(b){
+  b.addEventListener("click", function(){
+    var m=b.getAttribute("data-dm"); if(m===DIST_MODO) return;
+    if(m==="monto") DIST_ED.forEach(function(f){ f.monto=usdDe(+f.pct||0); });
+    else pctDeMontos();
+    DIST_MODO=m; pintarDistFilas();
+  });
+});
 var TC_DEF=510;   // tipo de cambio ₡/$ de arranque; el cliente lo edita
 function sjcUsdActual(){
   var monto=parseInt(String($("dist-sjc").value||"").replace(/[^0-9]/g,""),10)||0;
@@ -1123,6 +1157,12 @@ function usdDe(pct){ return DIST_EQ>0? Math.round(pct/100*DIST_EQ):0; }
 function pintarDistFilas(){
   var CONOCIDOS=["SPY","QQQ","QLD","TQQQ","SJC","CASH"];
   var ETIQ={ CASH:"Cash · ~"+TASA_CASH+"% (high-yield)" };
+  var porMonto= DIST_MODO==="monto";
+  Array.prototype.forEach.call(document.querySelectorAll("[data-dm]"), function(b){
+    b.classList.toggle("on", b.getAttribute("data-dm")===DIST_MODO); });
+  $("dist-modo-txt").textContent= porMonto?
+    "Escribí los dólares de cada pieza. Quedan fijos como tu instrucción aunque la cuenta suba o baje."
+    : "Escribí el % de tu capital para cada pieza. Lo que sume menos de 100% queda en efectivo.";
   $("dist-filas").innerHTML=DIST_ED.map(function(f,i){
     var otro= f.tipo==="etf" && CONOCIDOS.indexOf(f.sym)<0;
     return '<div class="dist-fila">'
@@ -1132,19 +1172,21 @@ function pintarDistFilas(){
         +'<option value="OTRO"'+(otro?' selected':'')+'>Otro ticker…</option>'
       +'</select>'
       +(otro?'<input data-sym="'+i+'" value="'+esc(f.sym)+'" placeholder="VTI" maxlength="5" style="width:70px;text-transform:uppercase">':'')
-      +'<span style="color:var(--gris-sec)">$</span>'
-      +'<input data-usd="'+i+'" inputmode="numeric" value="'+(f.pct>0? usdDe(f.pct).toLocaleString("en-US"):"")+'" style="width:104px;text-align:right">'
-      +'<input data-pct="'+i+'" inputmode="decimal" value="'+(f.pct||"")+'" style="width:58px;text-align:right">'
-      +'<span style="color:var(--gris-sec)">%</span>'
+      +(porMonto?
+        '<span style="color:var(--gris-sec)">$</span>'
+        +'<input data-usd="'+i+'" inputmode="numeric" value="'+(f.monto>0? Math.round(f.monto).toLocaleString("en-US"):"")+'" style="width:92px;text-align:right">'
+        : '<input data-pct="'+i+'" inputmode="decimal" value="'+(f.pct||"")+'" style="width:64px;text-align:right">'
+        +'<span style="color:var(--gris-sec)">%</span>'
+        +'<span data-eq="'+i+'" class="num" style="color:var(--gris-sec); font-size:12.5px; min-width:74px">'+(f.pct>0? "≈ "+fmt(usdDe(f.pct)):"")+'</span>')
       +'<button class="quitar" data-del="'+i+'" title="Quitar">✕</button>'
     +'</div>';
   }).join("");
   Array.prototype.forEach.call(document.querySelectorAll("[data-sel]"), function(s){
     s.addEventListener("change", function(){
-      var i=+s.getAttribute("data-sel"), v=s.value;
-      if(v==="FPF"){ DIST_ED[i]={tipo:"fpf", sym:"", pct:DIST_ED[i].pct}; }
-      else if(v==="OTRO"){ DIST_ED[i]={tipo:"etf", sym:"", pct:DIST_ED[i].pct}; }
-      else { DIST_ED[i]={tipo:"etf", sym:v, pct:DIST_ED[i].pct}; }
+      var i=+s.getAttribute("data-sel"), v=s.value, f=DIST_ED[i];
+      if(v==="FPF"){ f.tipo="fpf"; f.sym=""; }
+      else if(v==="OTRO"){ f.tipo="etf"; f.sym=""; }
+      else { f.tipo="etf"; f.sym=v; }
       pintarDistFilas();
     });
   });
@@ -1153,14 +1195,13 @@ function pintarDistFilas(){
       DIST_ED[+inp.getAttribute("data-sym")].sym=inp.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,5);
     });
   });
-  // % y $ ligados: escribís cualquiera de los dos y el otro se calcula sobre el capital total
   Array.prototype.forEach.call(document.querySelectorAll("[data-pct]"), function(inp){
     inp.addEventListener("input", function(){
       var i=+inp.getAttribute("data-pct");
       var pct=parseFloat(inp.value.replace(/[^0-9.]/g,""))||0;
       DIST_ED[i].pct=pct;
-      var usd=document.querySelector('[data-usd="'+i+'"]');
-      if(usd) usd.value= pct>0? usdDe(pct).toLocaleString("en-US"):"";
+      var eq=document.querySelector('[data-eq="'+i+'"]');
+      if(eq) eq.textContent= pct>0? "≈ "+fmt(usdDe(pct)):"";
       distTotalUI();
     });
   });
@@ -1169,11 +1210,7 @@ function pintarDistFilas(){
       var i=+inp.getAttribute("data-usd");
       var d2=inp.value.replace(/[^0-9]/g,"");
       inp.value=d2? Number(d2).toLocaleString("en-US"):"";
-      var monto=parseInt(d2||"0",10);
-      var pct= DIST_EQ>0? Math.round(monto/DIST_EQ*1000)/10 : 0;
-      DIST_ED[i].pct=pct;
-      var pc=document.querySelector('[data-pct="'+i+'"]');
-      if(pc) pc.value= pct>0? pct:"";
+      DIST_ED[i].monto=parseInt(d2||"0",10);
       distTotalUI();
     });
   });
@@ -1183,33 +1220,46 @@ function pintarDistFilas(){
   distTotalUI();
 }
 function distTotalUI(){
+  var sjTxt=(function(){ var sj=Math.round(sjcUsdActual());
+    return sj>0? ' · más <b>'+fmt(sj)+'</b> en San José Capital (aparte)':''; })();
+  if(!DIST_ED.length){ $("dist-total").innerHTML='Sin filas: volvés a <b>100% Freedom Point Plan</b>.'; return; }
+  if(DIST_MODO==="monto"){
+    var S=DIST_ED.reduce(function(s,f){ return s+(+f.monto||0); },0);
+    var lejos=Math.abs(S-DIST_EQ)>Math.max(50, DIST_EQ*0.01);
+    $("dist-total").innerHTML='Suma: <b>'+fmt(S)+'</b> · hoy en tu cuenta hay <b>'+fmt(DIST_EQ)+'</b>'+sjTxt
+      +(lejos? '<br><span style="color:var(--gris-sec)">No tienen que calzar: los montos son lo que pediste y la cuenta se mueve con el mercado.</span>':'');
+    return;
+  }
   var t=DIST_ED.reduce(function(s,f){return s+(+f.pct||0);},0);
   t=Math.round(t*10)/10;
   var resto=Math.round((100-t)*10)/10;
-  $("dist-total").innerHTML= !DIST_ED.length? 'Sin filas: volvés a <b>100% Freedom Point Plan</b>.'
-    : t>100.5? '<b style="color:var(--rojo)">La suma va en '+t+'% ('+fmt(usdDe(t))+') — se pasa de tu capital de '+fmt(DIST_EQ)+'.</b>'
+  $("dist-total").innerHTML= t>100.5? '<b style="color:var(--rojo)">La suma va en '+t+'% y se pasa de 100%.</b>'
     : 'Suma: <b>'+t+'%</b> · <b>'+fmt(usdDe(t))+'</b> de tu capital de <b>'+fmt(DIST_EQ)+'</b>'
-      +(resto>0.5? ' · quedan <b>'+resto+'%</b> ('+fmt(usdDe(resto))+') en efectivo':' · completo')
-      +(function(){ var sj=Math.round(sjcUsdActual());
-        return sj>0? ' · más <b>'+fmt(sj)+'</b> en San José Capital (aparte)':''; })();
+      +(resto>0.5? ' · quedan <b>'+resto+'%</b> ('+fmt(usdDe(resto))+') en efectivo':' · completo')+sjTxt;
 }
 $("dist-add").addEventListener("click", function(){
   if(DIST_ED.length>=8) return;
-  DIST_ED.push({tipo:"etf", sym:"QQQ", pct:0}); pintarDistFilas();
+  DIST_ED.push({tipo:"etf", sym:"QQQ", pct:0, monto:0}); pintarDistFilas();
 });
 $("dist-guardar").addEventListener("click", async function(){
-  var msg=$("dist-msg"), btn=this;
+  var msg=$("dist-msg"), btn=this, porMonto= DIST_MODO==="monto";
+  if(porMonto) pctDeMontos();
   var total=0, fpfN=0;
   for(var i=0;i<DIST_ED.length;i++){
     var f=DIST_ED[i];
-    if(!(f.pct>0)){ msg.textContent="❌ Hay una fila sin %."; return; }
+    if(porMonto){ if(!(f.monto>0)){ msg.textContent="❌ Hay una fila sin monto."; return; } }
+    else if(!(f.pct>0)){ msg.textContent="❌ Hay una fila sin %."; return; }
     if(f.tipo==="fpf") fpfN++;
     else if(!/^[A-Z]{1,5}$/.test(f.sym)){ msg.textContent="❌ Hay una fila sin ticker."; return; }
     total+=f.pct;
   }
   if(fpfN>1){ msg.textContent="❌ El Freedom Point Plan va una sola vez."; return; }
-  if(total>100.5){ msg.textContent="❌ La suma se pasa de 100%."; return; }
-  var arr=DIST_ED.map(function(f){ return f.tipo==="fpf"? {tipo:"fpf", pct:f.pct} : {tipo:"etf", sym:f.sym, pct:f.pct}; });
+  if(!porMonto && total>100.5){ msg.textContent="❌ La suma se pasa de 100%."; return; }
+  var arr=DIST_ED.map(function(f){
+    var o= f.tipo==="fpf"? {tipo:"fpf", pct:f.pct} : {tipo:"etf", sym:f.sym, pct:f.pct};
+    if(porMonto) o.monto=Math.round(f.monto);
+    return o; });
+  var nota=String($("dist-nota").value||"").trim().slice(0,500);
   var sjObj={
     monto: parseInt(String($("dist-sjc").value||"").replace(/[^0-9]/g,""),10)||0,
     moneda: $("sjc-mon").value==="CRC"? "CRC":"USD",
@@ -1223,9 +1273,10 @@ $("dist-guardar").addEventListener("click", async function(){
   if(!(sjObj.tasa>=0 && sjObj.tasa<=30)){ msg.textContent="❌ Revisá la tasa de San José Capital."; return; }
   btn.disabled=true; btn.textContent="Guardando…"; msg.textContent="";
   try{
-    if(DEMO){ D.meta.distribucion=arr; D.meta.sjc=sjObj; D.meta.sjc_capital=sjUsd; }
+    if(DEMO){ D.meta.distribucion=arr; D.meta.distribucion_modo=DIST_MODO; D.meta.distribucion_nota=nota;
+      D.meta.sjc=sjObj; D.meta.sjc_capital=sjUsd; }
     else {
-      var j=await authFetch("editar-plan", { distribucion:arr, sjc:sjObj });
+      var j=await authFetch("editar-plan", { distribucion:arr, distribucion_modo:DIST_MODO, distribucion_nota:nota, sjc:sjObj });
       D.meta=j.meta;
     }
     $("modal-dist").classList.remove("on");
