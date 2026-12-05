@@ -112,7 +112,7 @@
   table{ width:100%; border-collapse:collapse; margin-top:12px; font-size:14px; }
   th{ font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--gris-sec); font-weight:600; padding:0 6px 8px; text-align:right; }
   th:first-child, td:first-child{ text-align:left; }
-  td{ padding:9px 6px; border-top:1px solid var(--bd); color:var(--gris); text-align:right; }
+  td{ white-space:nowrap; padding:9px 6px; border-top:1px solid var(--bd); color:var(--gris); text-align:right; }
   td.t{ color:var(--menta); font-weight:700; }
   tr.fin td{ color:var(--crema); font-weight:600; } tr.fin td.t{ font-size:16px; }
   .tab p.frase{ font-size:15px; line-height:1.55; color:var(--gris); margin-top:16px; padding-top:14px; border-top:1px solid var(--bd); font-weight:300; }
@@ -222,6 +222,7 @@ let X = 15, HOY = 15, R = null, GEO = null;
 const pct = v => { const k = Math.round(v); return (k > 0 ? "+" : k < 0 ? "−" : "") + Math.abs(k) + "%"; };
 const cls = v => v > 0 ? "sube" : "baja";
 const fecha = dia => { const f = new Date(dia * 864e5); return f.getUTCDate() + " " + MESES[f.getUTCMonth()] + " " + f.getUTCFullYear(); };
+const de2 = (k, n) => n > 99 ? Math.round(k / n * 100) + "%" : k + " de " + n;   /* con cientos de casos se lee mejor en porcentaje */
 const veces = n => n === 1 ? "1 vez" : n + " veces";
 const cuantil = (o, p) => { const i = (o.length - 1) * p, a = Math.floor(i); return o[a] + (o[Math.min(a + 1, o.length - 1)] - o[a]) * (i - a); };
 
@@ -370,9 +371,9 @@ function render(){
   $("pPlazos").textContent = !n ? "Sin casos todavía." : (ath ? "Cómo iba el índice después de cada cierre en máximo" : n > 1 ? "Cómo iban esas " + n + " veces" : "Cómo iba esa única vez") + " a medida que pasaba el tiempo, hasta 5 años después. Ganancia acumulada desde ese día, no anual. A más plazo entran menos casos porque los más recientes todavía no lo cumplen." + (pocos ? " Son pocos casos: sirve de referencia, no de regla." : "");
   $("plazos").innerHTML = !n ? "" : [[10, "1 mes"], [30, "3 meses"], [60, "6 meses"], [90, "9 meses"], [120, "1 año"]].map(([g, tx]) => {
     const q = R.q[g];
-    return `<tr class="${g === G ? "fin" : ""}"><td>${tx}</td><td>${q.arriba} de ${n}</td><td class="${cls(q.min)}">${pct(q.min)}</td><td class="t">${pct(q.med)}</td><td class="${cls(q.max)}">${pct(q.max)}</td></tr>`;
+    return `<tr class="${g === G ? "fin" : ""}"><td>${tx}</td><td>${de2(q.arriba, n)}</td><td class="${cls(q.min)}">${pct(q.min)}</td><td class="t">${pct(q.med)}</td><td class="${cls(q.max)}">${pct(q.max)}</td></tr>`;
   }).join("") + R.largo.filter(l => l.n).map(l =>
-    `<tr><td>${l.m % 12 ? (l.m / 12).toFixed(1) : l.m / 12} años</td><td>${l.arriba} de ${l.n}</td><td class="${cls(l.min)}">${pct(l.min)}</td><td class="t">${pct(l.med)}</td><td class="${cls(l.max)}">${pct(l.max)}</td></tr>`).join("");
+    `<tr><td>${l.m % 12 ? (l.m / 12).toFixed(1) : l.m / 12} años</td><td>${de2(l.arriba, l.n)}</td><td class="${cls(l.min)}">${pct(l.min)}</td><td class="t">${pct(l.med)}</td><td class="${cls(l.max)}">${pct(l.max)}</td></tr>`).join("");
 
   $("frase").innerHTML = n < 2 ? "" : (ath ? `De los <b>${n.toLocaleString("en-US")} días</b> que el Nasdaq 100 cerró en máximo histórico, un año después iba arriba en <b>${R.arriba.toLocaleString("en-US")}</b> (${Math.round(R.arriba / n * 100)}%). `
           : `De las <b>${n} veces</b> que el Nasdaq 100 cayó ${X}% desde su máximo, un año después iba arriba en <b>${R.arriba}</b>. `) + `Lo típico fue <b class="m">${pct(R.med)}</b>` +
