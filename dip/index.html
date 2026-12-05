@@ -131,6 +131,16 @@
   .fila.es-med{ background:rgba(99,252,175,.09); color:var(--crema); }
   .fila.es-med .v{ color:var(--menta); }
 
+  td.cd, th.cd{ color:var(--gris-sec); }
+  @media (max-width:520px){ table{ font-size:13px; } td, th{ padding-left:3px; padding-right:3px; } th{ letter-spacing:.04em; } }
+  .hist{ margin-top:54px; padding-top:34px; border-top:1px solid var(--bd); }
+  .hist h2.g{ font-size:clamp(26px,4vw,40px); font-weight:700; letter-spacing:-.03em; line-height:1.08; }
+  .hist h2.g em{ font-style:normal; color:var(--menta); }
+  .hist .bajada{ font-size:clamp(15px,1.8vw,17px); line-height:1.5; color:var(--gris); font-weight:300; margin-top:10px; max-width:760px; }
+  .kpis.k4{ margin-top:20px; } @media (min-width:900px){ .kpis.k4{ grid-template-columns:1.25fr 1fr 1fr 1fr 1fr; } }
+  #hsvg{ display:block; width:100%; touch-action:pan-y; cursor:crosshair; } #hsvg text{ font-family:'Bai Jamjuree',sans-serif; }
+  .porque{ margin-top:14px; padding:18px 20px; font-size:15px; line-height:1.6; color:var(--gris); font-weight:300; }
+  .porque b{ color:var(--crema); font-weight:600; } .porque b.m{ color:var(--menta); }
   .pie{ display:flex; flex-wrap:wrap; gap:14px 30px; justify-content:space-between; align-items:flex-start; margin-top:26px; padding-top:18px; border-top:1px solid var(--bd); }
   .nota{ font-size:12.5px; line-height:1.55; color:var(--gris-sec); max-width:820px; flex:1 1 420px; }
   .pie .acc{ display:flex; flex-direction:column; gap:8px; align-items:flex-start; font-size:13px; }
@@ -175,6 +185,7 @@
         <span><i class="b"></i>La mitad central de los casos</span>
         <span><i style="background:var(--peri)"></i>Terminó arriba</span>
         <span><i style="background:var(--rojo)"></i>Terminó abajo</span>
+        <span><i style="background:repeating-linear-gradient(90deg,#C9CED6 0 5px,transparent 5px 9px)"></i>Cualquier día</span>
         <span id="leyEsta"><i style="background:var(--crema)"></i>La de ahora</span>
       </div>
     </header>
@@ -187,7 +198,7 @@
       <h2>Con el paso del tiempo</h2>
       <p id="pPlazos"></p>
       <table>
-        <thead><tr><th>Después de</th><th>Iba arriba</th><th>Peor</th><th>Típico</th><th>Mejor</th></tr></thead>
+        <thead><tr><th>Después de</th><th>Iba arriba</th><th>Peor</th><th>Típico</th><th>Mejor</th><th class="cd">Cualquier día</th></tr></thead>
         <tbody id="plazos"></tbody>
       </table>
       <p class="frase" id="frase"></p>
@@ -198,6 +209,26 @@
       <div class="eps" id="eps"></div>
     </div>
   </div>
+
+  <section class="hist">
+    <div class="eyebrow">Aparte de las caídas · toda la historia</div>
+    <h2 class="g">El Nasdaq 100 completo: <em id="hCagr"></em> al año</h2>
+    <p class="bajada" id="hBaj"></p>
+    <div class="kpis k4" id="hk"></div>
+    <div class="card graf" id="hgraf">
+      <header>
+        <h2>Nasdaq 100 desde 1985</h2>
+        <div class="ley">
+          <span><i style="background:var(--crema)"></i>El índice</span>
+          <span><i style="background:var(--menta)"></i>Ritmo compuesto (CAGR)</span>
+          <span id="hLeyP"><i style="background:var(--peri);height:8px;width:8px;border-radius:50%"></i><span id="hLeyT"></span></span>
+        </div>
+      </header>
+      <svg id="hsvg" role="img" aria-label="Nasdaq 100 desde 1985 en escala logarítmica con su ritmo anual compuesto"></svg>
+      <div class="tip" id="htip"></div>
+    </div>
+    <div class="card porque" id="hPq"></div>
+  </section>
 
   <div class="pie">
     <p class="nota" id="nota"></p>
@@ -248,7 +279,7 @@ function calcular(x){
       vs.push((c[k] / c[i] - 1) * 100);
     }
     if (!completo) vs[vs.length - 1] = (c[N - 1] / c[i] - 1) * 100;   /* la que va en curso termina en el precio de hoy, no en el último paso de la malla */
-    return { dia: d[i], a: f.getUTCFullYear() - 1, completo, vs, v: vs[vs.length - 1], esta: !completo && !armado && n === ev.length - 1 };
+    return { i, dia: d[i], a: f.getUTCFullYear() - 1, completo, vs, v: vs[vs.length - 1], esta: !completo && !armado && n === ev.length - 1 };
   });
   const ok = lista.filter(e => e.completo), n = ok.length, q = [];
   for (let g = 0; n && g <= G; g++) {
@@ -270,6 +301,87 @@ function calcular(x){
   return { x, lista, ok, n, q, largo, med: n ? q[G].med : null, arriba: n ? q[G].arriba : 0,
            peor: ok.reduce((a, e) => !a || e.v < a.v ? e : a, null), mejor: ok.reduce((a, e) => !a || e.v > a.v ? e : a, null),
            esta: lista.find(e => e.esta) || null };
+}
+
+/* ---------- referencia: lo mismo comprando CUALQUIER día, y los números de toda la historia. Se calcula una vez por juego de datos. */
+let B = null;
+function referencia(){
+  const { d, c } = S, N = c.length, ult = d[N - 1], cols = Array.from({ length: G + 1 }, () => []);
+  const masMeses = (dia, m) => { const f = new Date(dia * 864e5); f.setUTCMonth(f.getUTCMonth() + m); return f / 864e5; };
+  for (let i = 0; i < N; i++) {
+    const fin = masMeses(d[i], 12); if (fin > ult) break;
+    for (let g = 0, k = i; g <= G; g++) { const dia = d[i] + (fin - d[i]) * g / G; while (k + 1 < N && d[k + 1] <= dia) k++; cols[g].push((c[k] / c[i] - 1) * 100); }
+  }
+  const resumen = a => { const o = Float64Array.from(a).sort(), n = o.length; let up = 0; for (const v of o) if (v > 0) up++; return { n, med: n ? cuantil(o, .5) : null, arriba: n ? up / n * 100 : null }; };
+  const q = cols.map(resumen), largo = {};
+  [18, 24, 30, 36, 42, 48, 54, 60].forEach(m => {
+    const a = []; let j = 0;
+    for (let i = 0; i < N; i++) { const fin = masMeses(d[i], m); if (fin > ult) break; if (j < i) j = i; while (j + 1 < N && d[j + 1] <= fin) j++; a.push((c[j] / c[i] - 1) * 100); }
+    largo[m] = resumen(a);
+  });
+  const anios = (ult - d[0]) / 365.25, uno = cols[G];
+  let pk = 0, ipk = 0, dd = 0, a0 = 0, b0 = 0;
+  for (let i = 0; i < N; i++) { if (c[i] >= pk) { pk = c[i]; ipk = i; } const x = c[i] / pk - 1; if (x < dd) { dd = x; a0 = ipk; b0 = i; } }
+  B = { q, largo, anios, cagr: (Math.pow(c[N - 1] / c[0], 1 / anios) - 1) * 100, mult: c[N - 1] / c[0],
+        prom: uno.reduce((x, y) => x + y, 0) / uno.length, dd: dd * 100, ddA: d[a0], ddB: d[b0] };
+}
+
+/* ---------- toda la historia: índice en escala logarítmica y su ritmo compuesto */
+let HG = null;
+function historia(){
+  const { d, c } = S, N = c.length, svg = $("hsvg"), W = Math.max(300, $("hgraf").clientWidth - (innerWidth >= 900 ? 28 : 16)), ancho = W >= 700;
+  const H = ancho ? 460 : 320, x0 = ancho ? 62 : 46, x1 = W - (ancho ? 150 : 16), yt = 16, yb = H - 34, fs = ancho ? 12.5 : 11;
+  const L = Math.log10, lo = L(100), hi = L(Math.max(...c) * 1.25);
+  const px = dia => x0 + (dia - d[0]) / (d[N - 1] - d[0]) * (x1 - x0), py = v => yb - (L(v) - lo) / (hi - lo) * (yb - yt);
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.style.height = H + "px";
+  let s = "";
+  [100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000].filter(v => L(v) <= hi).forEach(v => {
+    s += `<line x1="${x0}" x2="${x1}" y1="${py(v)}" y2="${py(v)}" stroke="#232a35"/><text x="${x0 - 10}" y="${py(v) + 4}" text-anchor="end" font-size="${fs}" fill="#7F8896">${v.toLocaleString("en-US")}</text>`;
+  });
+  for (let a = 1990; a <= new Date(d[N - 1] * 864e5).getUTCFullYear(); a += ancho ? 5 : 10) s += `<text x="${px(Date.UTC(a, 0, 1) / 864e5)}" y="${H - 10}" text-anchor="middle" font-size="${fs}" fill="#7F8896">${a}</text>`;
+  const paso = Math.max(1, Math.floor(N / 1800)); let pts = "";
+  for (let i = 0; i < N; i += paso) pts += (i ? "L" : "M") + px(d[i]).toFixed(1) + " " + py(c[i]).toFixed(1);
+  pts += "L" + px(d[N - 1]).toFixed(1) + " " + py(c[N - 1]).toFixed(1);
+  s += `<line x1="${px(d[0])}" y1="${py(c[0])}" x2="${px(d[N - 1])}" y2="${py(c[N - 1])}" stroke="#63FCAF" stroke-width="2.4" stroke-dasharray="7 6"/>
+        <path d="${pts}" fill="none" stroke="#FEF9F3" stroke-width="1.8" stroke-linejoin="round"/>`;
+  /* cada vez que pasó lo que está puesto arriba en la barra */
+  const marcas = R && R.lista.length <= 150 ? R.lista : [];
+  marcas.forEach(e => { const i = e.i; s += `<circle cx="${px(d[i])}" cy="${py(c[i])}" r="${ancho ? 4 : 3}" fill="#8B9BFF" stroke="#151a21" stroke-width="1.5"/>`; });
+  $("hLeyP").style.display = marcas.length ? "" : "none"; $("hLeyT").textContent = R && R.x ? "Cada caída de " + R.x + "%" : "";
+  if (ancho) s += `<text x="${x1 + 14}" y="${py(c[N - 1]) - 6}" font-size="11" letter-spacing=".08em" fill="#7F8896">RITMO COMPUESTO</text><text x="${x1 + 14}" y="${py(c[N - 1]) + 14}" font-size="20" font-weight="700" fill="#63FCAF">${B.cagr.toFixed(1)}% al año</text>`;
+  s += `<g id="hcur" opacity="0"><line id="hl" y1="${yt}" y2="${yb}" stroke="#FEF9F3" opacity=".35"/><circle id="hc" r="5" fill="#FEF9F3" stroke="#0d0f14" stroke-width="2"/></g>`;
+  svg.innerHTML = s; HG = { x0, x1, px, py, W };
+}
+function hMover(ev){
+  if (!HG) return; const { d, c } = S, N = c.length;
+  const r = $("hsvg").getBoundingClientRect(), x = (ev.clientX - r.left) * HG.W / r.width;
+  const dia = d[0] + Math.max(0, Math.min(1, (x - HG.x0) / (HG.x1 - HG.x0))) * (d[N - 1] - d[0]);
+  let a = 0, b = N - 1; while (a < b) { const h = (a + b + 1) >> 1; if (d[h] <= dia) a = h; else b = h - 1; }
+  let pk = 0; for (let i = 0; i <= a; i++) if (c[i] > pk) pk = c[i];
+  const dd = (c[a] / pk - 1) * 100, an = (d[a] - d[0]) / 365.25;
+  $("hcur").setAttribute("opacity", 1); $("hl").setAttribute("x1", HG.px(d[a])); $("hl").setAttribute("x2", HG.px(d[a]));
+  $("hc").setAttribute("cx", HG.px(d[a])); $("hc").setAttribute("cy", HG.py(c[a]));
+  const tip = $("htip"), gr = $("hgraf").getBoundingClientRect();
+  tip.innerHTML = `<h4>${fecha(d[a])}</h4><div><span>Índice</span><b>${Math.round(c[a]).toLocaleString("en-US")}</b></div>` +
+    `<div><span>Desde su máximo</span><b>${dd > -0.05 ? "en máximo" : pct(dd)}</b></div>` +
+    (an > 1 ? `<div class="m"><span>Compuesto desde 1985</span><b>${((Math.pow(c[a] / c[0], 1 / an) - 1) * 100).toFixed(1)}%</b></div>` : "");
+  const tx = r.left - gr.left + HG.px(d[a]) * r.width / HG.W, tw = tip.offsetWidth;
+  tip.style.left = Math.max(8, Math.min(gr.width - tw - 8, tx + (tx + tw + 24 > gr.width ? -tw - 16 : 16))) + "px";
+  tip.style.top = (r.top - gr.top + 18) + "px"; tip.classList.add("ver");
+}
+function hSoltar(){ const c = $("hcur"); if (c) c.setAttribute("opacity", 0); $("htip").classList.remove("ver"); }
+function pintarHistoria(){
+  const u = B.q[G], k = (lbl, b, sub, extra = "") => `<div class="card kpi ${extra}"><div class="lbl">${lbl}</div><b>${b}</b><span>${sub}</span></div>`;
+  $("hCagr").textContent = B.cagr.toFixed(1) + "%";
+  $("hBaj").innerHTML = "Esto es comprar y no tocar, sin esperar ninguna caída. En " + Math.round(B.anios) + " años el índice se multiplicó por " + Math.round(B.mult) + ", y eso equivale a crecer " + B.cagr.toFixed(1) + "% cada año, compuesto.";
+  $("hk").innerHTML = k("Retorno anual compuesto (CAGR)", B.cagr.toFixed(1) + "%", "el ritmo al que creció de verdad, con los años malos adentro", "med")
+    + k("Año típico", pct(u.med), "mediana de comprar cualquier día y ver un año después")
+    + k("Promedio de un año", pct(B.prom), "promedio simple de esas mismas ventanas")
+    + k("Años arriba", Math.round(u.arriba) + "%", "de las veces iba arriba un año después")
+    + k("Peor caída", pct(B.dd), new Date(B.ddA * 864e5).getUTCFullYear() + " a " + new Date(B.ddB * 864e5).getUTCFullYear(), "baja");
+  $("hPq").innerHTML = `<b>Por qué el año típico (${pct(u.med)}) es más alto que el compuesto (<b class="m">${B.cagr.toFixed(1)}%</b>).</b> La mayoría de los años son buenos, pero los pocos años malos pesan más de lo que parece: después de perder 50% hay que ganar 100% para volver al mismo punto. ` +
+    `El compuesto ya trae eso adentro, por eso es el número que sirve para proyectar un plan a muchos años. El año típico sirve para saber qué esperar de un año suelto. Por lo mismo, los números de arriba se comparan contra "cualquier día" y no contra el compuesto.`;
+  historia();
 }
 
 /* ---------- gráfico */
@@ -296,6 +408,7 @@ function dibujar(){
   if (n > 2) s += `<path d="${camino(R.q.map(q => q.p75))}${R.q.map((q, g) => "L" + px(G - g).toFixed(1) + " " + py(R.q[G - g].p25).toFixed(1)).join("")}Z" fill="url(#gb)"/>`;
   const salto = Math.ceil(n / 140);   /* con cientos de casos (máximos históricos) se dibuja una muestra pareja; los números usan todos */
   R.lista.forEach((e, i) => { if (e.completo && (i % salto === 0 || e === R.peor || e === R.mejor)) s += `<path class="ep" data-i="${i}" d="${camino(e.vs)}" stroke="${e.v > 0 ? "#8B9BFF" : "#FF6B5E"}" stroke-width="${e.v > 0 ? 1.4 : 1.8}" opacity="${salto > 1 ? (e.v > 0 ? .18 : .3) : e.v > 0 ? .42 : .85}"/>`; });
+  s += `<path d="${camino(B.q.map(q => q.med))}" fill="none" stroke="#C9CED6" stroke-width="1.8" stroke-dasharray="5 5" opacity=".9"/>`;
   if (n > 1) s += `<path d="${camino(R.q.map(q => q.med))}" fill="none" stroke="#0d0f14" stroke-width="7" stroke-linejoin="round" opacity=".55"/><path d="${camino(R.q.map(q => q.med))}" fill="none" stroke="#63FCAF" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>`;
   if (R.esta) {
     const e = R.esta, g = e.vs.length - 1, der = px(g) < x0 + 90;
@@ -332,7 +445,7 @@ function mover(ev){
   const esta = R.esta && R.esta.vs[g] !== undefined ? `<div><span>${R.x ? "La de ahora" : "Desde el último"}</span><b>${pct(R.esta.vs[g])}</b></div>` : "";
   $("tip").innerHTML = `<h4>${cuando}</h4><div class="m"><span>Lo típico</span><b>${pct(q.med)}</b></div>` +
     (n > 2 ? `<div><span>Mitad central</span><b>${pct(q.p25)} a ${pct(q.p75)}</b></div>` : "") +
-    (n > 1 ? `<div><span>Mejor</span><b>${pct(q.max)}</b></div><div><span>Peor</span><b>${pct(q.min)}</b></div><div><span>Iban arriba</span><b>${q.arriba} de ${n}</b></div>` : "") + esta;
+    (n > 1 ? `<div><span>Mejor</span><b>${pct(q.max)}</b></div><div><span>Peor</span><b>${pct(q.min)}</b></div><div><span>Iban arriba</span><b>${de2(q.arriba, n)}</b></div>` : "") + `<div><span>Cualquier día</span><b>${pct(B.q[g].med)}</b></div>` + esta;
   const tip = $("tip"), gr = $("graf").getBoundingClientRect(), tx = r.left - gr.left + GEO.px(g) * r.width / GEO.W, tw = tip.offsetWidth;
   tip.style.left = Math.max(8, Math.min(gr.width - tw - 8, tx + (tx + tw + 24 > gr.width ? -tw - 16 : 16))) + "px";
   tip.style.top = (r.top - gr.top + 18) + "px"; tip.classList.add("ver");
@@ -363,17 +476,17 @@ function render(){
   $("kpis").innerHTML = !n
     ? k("Veces que pasó", "0", "con el año siguiente completo") + k("Lo típico", "—", "todavía no hay casos para medir", "med")
     : k(ath ? "Días en máximo" : "Veces que pasó", n.toLocaleString("en-US"), ath ? "cierres en máximo histórico desde 1985" : R.esta ? "antes de esta, desde 1985" : "desde 1985")
-    + k("Iba arriba al año", n > 99 ? Math.round(R.arriba / n * 100) + "%" : n > 1 ? R.arriba + " de " + n : (R.arriba ? "Sí" : "No"), n > 99 ? R.arriba.toLocaleString("en-US") + " de " + n.toLocaleString("en-US") : n > 1 ? Math.round(R.arriba / n * 100) + "% de las veces" : "la única vez")
+    + k("Iba arriba al año", n > 99 ? Math.round(R.arriba / n * 100) + "%" : n > 1 ? R.arriba + " de " + n : (R.arriba ? "Sí" : "No"), n > 99 ? R.arriba.toLocaleString("en-US") + " de " + n.toLocaleString("en-US") + " · cualquier día: " + Math.round(B.q[G].arriba) + "%" : n > 1 ? Math.round(R.arriba / n * 100) + "% de las veces · cualquier día: " + Math.round(B.q[G].arriba) + "%" : "la única vez")
     + (n > 1 ? k("Peor caso", pct(R.peor.v), de(R.peor), cls(R.peor.v)) : "")
-    + k("Lo típico, un año después", pct(R.med), n > 1 ? "mediana: la mitad terminó mejor y la mitad peor" : "un solo caso, es una anécdota", "med")
+    + k("Lo típico, un año después", pct(R.med), (n > 1 ? "mediana de esos casos" : "un solo caso, es una anécdota") + " · comprando cualquier día: " + pct(B.q[G].med), "med")
     + (n > 1 ? k("Mejor caso", pct(R.mejor.v), de(R.mejor), cls(R.mejor.v)) : "");
 
-  $("pPlazos").textContent = !n ? "Sin casos todavía." : (ath ? "Cómo iba el índice después de cada cierre en máximo" : n > 1 ? "Cómo iban esas " + n + " veces" : "Cómo iba esa única vez") + " a medida que pasaba el tiempo, hasta 5 años después. Ganancia acumulada desde ese día, no anual. A más plazo entran menos casos porque los más recientes todavía no lo cumplen." + (pocos ? " Son pocos casos: sirve de referencia, no de regla." : "");
+  $("pPlazos").textContent = !n ? "Sin casos todavía." : (ath ? "Cómo iba el índice después de cada cierre en máximo" : n > 1 ? "Cómo iban esas " + n + " veces" : "Cómo iba esa única vez") + " a medida que pasaba el tiempo, hasta 5 años después. Ganancia acumulada desde ese día, no anual. A más plazo entran menos casos porque los más recientes todavía no lo cumplen. La última columna es lo típico comprando cualquier día, para comparar." + (pocos ? " Son pocos casos: sirve de referencia, no de regla." : "");
   $("plazos").innerHTML = !n ? "" : [[10, "1 mes"], [30, "3 meses"], [60, "6 meses"], [90, "9 meses"], [120, "1 año"]].map(([g, tx]) => {
     const q = R.q[g];
-    return `<tr class="${g === G ? "fin" : ""}"><td>${tx}</td><td>${de2(q.arriba, n)}</td><td class="${cls(q.min)}">${pct(q.min)}</td><td class="t">${pct(q.med)}</td><td class="${cls(q.max)}">${pct(q.max)}</td></tr>`;
+    return `<tr class="${g === G ? "fin" : ""}"><td>${tx}</td><td>${de2(q.arriba, n)}</td><td class="${cls(q.min)}">${pct(q.min)}</td><td class="t">${pct(q.med)}</td><td class="${cls(q.max)}">${pct(q.max)}</td><td class="cd">${pct(B.q[g].med)}</td></tr>`;
   }).join("") + R.largo.filter(l => l.n).map(l =>
-    `<tr><td>${l.m % 12 ? (l.m / 12).toFixed(1) : l.m / 12} años</td><td>${de2(l.arriba, l.n)}</td><td class="${cls(l.min)}">${pct(l.min)}</td><td class="t">${pct(l.med)}</td><td class="${cls(l.max)}">${pct(l.max)}</td></tr>`).join("");
+    `<tr><td>${l.m % 12 ? (l.m / 12).toFixed(1) : l.m / 12} años</td><td>${de2(l.arriba, l.n)}</td><td class="${cls(l.min)}">${pct(l.min)}</td><td class="t">${pct(l.med)}</td><td class="${cls(l.max)}">${pct(l.max)}</td><td class="cd">${pct(B.largo[l.m].med)}</td></tr>`).join("");
 
   $("frase").innerHTML = n < 2 ? "" : (ath ? `De los <b>${n.toLocaleString("en-US")} días</b> que el Nasdaq 100 cerró en máximo histórico, un año después iba arriba en <b>${R.arriba.toLocaleString("en-US")}</b> (${Math.round(R.arriba / n * 100)}%). `
           : `De las <b>${n} veces</b> que el Nasdaq 100 cayó ${X}% desde su máximo, un año después iba arriba en <b>${R.arriba}</b>. `) + `Lo típico fue <b class="m">${pct(R.med)}</b>` +
@@ -396,7 +509,7 @@ function render(){
   R.lista.forEach(e => { if (!e.completo && (!ath || e.esta)) h += `<div class="fila curso"><span>${fecha(e.dia)}</span><span>${e.esta ? (ath ? "último máximo, en curso" : "la de ahora, en curso") : "sin el año completo"}</span><span class="v">${pct(e.v)}</span></div>`; });
   $("eps").innerHTML = h || '<div class="fila curso"><span></span><span>Sin casos</span><span></span></div>';
   $("pEps").textContent = ath ? "Cuántos días cerró en máximo cada año y lo típico que había ganado o perdido un año después de esos días." : n ? "El día que cruzó el −" + X + "% y cuánto había ganado o perdido un año después." + (innerWidth >= 900 ? " Pasá el mouse por una para verla en el gráfico." : "") : "";
-  dibujar();
+  dibujar(); historia();
   try { history.replaceState(null, "", X === HOY ? location.pathname : "?c=" + X); } catch (e) {}
 }
 function pintarHoy(){
@@ -407,7 +520,7 @@ function pintarHoy(){
   $("dato").textContent = S.vivo ? "Último precio: " + new Date(S.vivo * 1000).toLocaleString("es-CR", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Datos al cierre del " + fecha(e.ult);
   $("nota").innerHTML = "Nasdaq 100 (el índice, que existe desde enero de 1985; el fondo QQQ que lo sigue nació en 1999). Solo precio, sin dividendos, cierres diarios desde octubre de 1985 hasta el " + fecha(e.ult) +
     ". En máximo histórico cuenta cada día que el índice cerró en un máximo nuevo. Una caída cuenta el primer día que el índice cierra a ese porcentaje o más abajo de su máximo histórico, y no vuelve a contar hasta que haya un máximo nuevo. " +
-    "El resultado es el cierre un año después de ese día. Las caídas con menos de un año no entran en los números. La banda verde es el rango donde cayó la mitad central de los casos (del percentil 25 al 75). Lo que pasó antes no garantiza lo que viene.";
+    "El resultado es el cierre un año después de ese día. Las caídas con menos de un año no entran en los números. La banda verde es el rango donde cayó la mitad central de los casos (del percentil 25 al 75). La columna y la línea de cualquier día son lo típico de comprar en cada uno de los días de la historia, sin escoger. El compuesto (CAGR) va del primer cierre al último. Lo que pasó antes no garantiza lo que viene.";
   return Math.min(50, Math.floor(dd));
 }
 
@@ -423,16 +536,17 @@ $("copiar").addEventListener("click", e => {
   (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => b.textContent = "Enlace copiado", () => b.textContent = u);
   setTimeout(() => b.textContent = antes, 3000);
 });
-let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => R && dibujar(), 120); });
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (R) { dibujar(); historia(); } }, 120); });
+$("hsvg").addEventListener("pointermove", hMover); $("hsvg").addEventListener("pointerdown", hMover); $("hsvg").addEventListener("pointerleave", hSoltar);
 
 /* arranque: con la foto guardada, y encima los últimos meses en vivo si la función responde */
-HOY = pintarHoy(); X = fijo ? Math.round(pedido) : HOY; chips(); render();
+referencia(); HOY = pintarHoy(); X = fijo ? Math.round(pedido) : HOY; chips(); render(); pintarHistoria();
 if (!/^(localhost|127\.)/.test(location.hostname) || window.NDX_VIVO) fetch("/.netlify/functions/ndx").then(r => r.ok ? r.json() : Promise.reject()).then(v => {
   if (!v || !v.d || v.d.length < 20) return;
   let k = S.d.length; while (k > 0 && S.d[k - 1] >= v.d[0]) k--;
   if (k === S.d.length && S.d[k - 1] < v.d[0] - 5) return;          /* hueco entre la foto y lo nuevo: mejor quedarse con la foto */
   S.d = S.d.slice(0, k).concat(v.d); S.c = S.c.slice(0, k).concat(v.c); S.vivo = v.t;
-  HOY = pintarHoy(); if (!fijo) X = HOY; chips(); render();
+  referencia(); HOY = pintarHoy(); if (!fijo) X = HOY; chips(); render(); pintarHistoria();
 }).catch(() => {});
 </script>
 </body>
