@@ -23,145 +23,208 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --tinta:#0d0f14; --tinta2:#15191E; --carta:#171c24; --bd:#262d38;
-    --menta:#63FCAF; --peri:#8B9BFF; --crema:#FEF9F3; --gris:#D9DCE1; --gris-sec:#8E96A3; --rojo:#FF6B5E;
+    --tinta:#0d0f14; --tinta2:#12161c; --carta:#151a21; --bd:#232a35; --bd2:#2f3846;
+    --menta:#63FCAF; --peri:#8B9BFF; --crema:#FEF9F3; --gris:#C9CED6; --gris-sec:#7F8896; --rojo:#FF6B5E;
   }
   *{box-sizing:border-box; margin:0; padding:0;}
-  body{ background:var(--tinta); color:var(--crema); font-family:'Bai Jamjuree',sans-serif; -webkit-font-smoothing:antialiased; overflow-x:hidden; }
+  body{ background:var(--tinta); color:var(--crema); font-family:'Bai Jamjuree',sans-serif; -webkit-font-smoothing:antialiased; overflow-x:hidden; font-variant-numeric:tabular-nums; }
+  body::before{ content:""; position:fixed; inset:0 0 auto 0; height:520px; pointer-events:none; z-index:0;
+    background:radial-gradient(900px 380px at 78% -80px, rgba(99,252,175,.10), transparent 70%), radial-gradient(700px 340px at 8% -120px, rgba(139,155,255,.10), transparent 70%); }
   a{ color:var(--menta); }
   button,input{ font-family:inherit; }
 
-  .wrap{ width:100%; max-width:1180px; margin:0 auto; padding:0 16px 60px; }
-  .top{ display:flex; align-items:center; justify-content:space-between; padding:18px 0 8px; }
-  .top img{ width:56px; height:56px; display:block; }
-  .top a{ font-size:13px; color:var(--gris-sec); }
-  .eyebrow{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--gris-sec); font-weight:600; margin:14px 0 10px; }
-  h1{ font-size:clamp(26px,6vw,38px); font-weight:700; line-height:1.1; letter-spacing:-.02em; }
+  .wrap{ position:relative; z-index:1; width:100%; max-width:1240px; margin:0 auto; padding:0 16px 70px; }
+  .top{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 0 4px; }
+  .top img{ width:52px; height:52px; display:block; }
+  .vivo{ display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--gris-sec); text-align:right; line-height:1.35; }
+  .vivo i{ flex:0 0 auto; width:8px; height:8px; border-radius:50%; background:var(--menta); box-shadow:0 0 0 0 rgba(99,252,175,.6); animation:pulso 2.2s infinite; }
+  @keyframes pulso{ 70%{ box-shadow:0 0 0 9px rgba(99,252,175,0); } 100%{ box-shadow:0 0 0 0 rgba(99,252,175,0); } }
+
+  .hero{ display:grid; grid-template-columns:minmax(0,1fr); gap:18px; padding:26px 0 6px; align-items:end; }
+  @media (min-width:900px){ .hero{ grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:40px; } }
+  .eyebrow{ font-size:11.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--gris-sec); font-weight:600; margin-bottom:12px; }
+  h1{ font-size:clamp(30px,5.2vw,54px); font-weight:700; line-height:1.04; letter-spacing:-.03em; }
   h1 em{ font-style:normal; color:var(--menta); }
+  .hoy{ font-size:clamp(16px,2vw,19px); line-height:1.45; color:var(--gris); font-weight:300; }
+  .hoy b{ color:var(--crema); font-weight:600; }
 
-  .grid{ display:grid; grid-template-columns:minmax(0,1fr); gap:22px; margin-top:22px; }
-  @media (min-width:940px){ .grid{ grid-template-columns:minmax(0,400px) minmax(0,1fr); align-items:start; } .lam{ position:sticky; top:16px; } }
+  .card{ border-radius:20px; border:1px solid var(--bd); background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0) 120px), var(--carta); }
+  .lbl{ font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--gris-sec); font-weight:600; }
 
-  .card{ border-radius:18px; border:1px solid var(--bd); background:var(--carta); padding:16px; }
-  .card + .card{ margin-top:14px; }
-  @media (max-width:939px){ .grid{ gap:14px; } .grid > div:first-child{ display:contents; } .card + .card{ margin-top:0; } .lam{ order:3; } .c3{ order:4; } .c4{ order:5; } }
-  .lbl{ font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--gris-sec); font-weight:600; }
-  .hoy{ font-size:17px; line-height:1.4; margin-top:6px; color:var(--gris); }
-  .hoy b{ color:var(--crema); }
-  .hoy .n{ color:var(--menta); font-weight:700; }
-  .dato{ font-size:12.5px; color:var(--gris-sec); margin-top:6px; line-height:1.45; }
-
-  .big{ display:flex; align-items:baseline; gap:10px; margin-top:6px; }
-  .big output{ font-size:46px; font-weight:700; letter-spacing:-.02em; color:var(--menta); line-height:1; }
-  .big span{ font-size:14px; color:var(--gris-sec); }
-  input[type=range]{ width:100%; margin-top:14px; accent-color:var(--menta); height:28px; }
-  .chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
-  .chips button{ border:1px solid var(--bd); background:var(--tinta2); color:var(--gris); border-radius:999px; padding:8px 12px; font-size:13px; cursor:pointer; line-height:1; }
-  .chips button:hover{ border-color:var(--menta); }
+  /* control */
+  .ctl{ margin-top:22px; padding:18px 20px; display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:center; }
+  @media (min-width:900px){ .ctl{ grid-template-columns:auto minmax(0,1fr) auto; gap:30px; padding:20px 26px; } }
+  .ctl output{ display:block; font-size:clamp(46px,6vw,64px); font-weight:700; letter-spacing:-.03em; line-height:1; color:var(--crema); margin-top:4px; min-width:3.1ch; }
+  .ctl .cuanto{ font-size:13px; color:var(--gris-sec); margin-top:6px; }
+  input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:30px; background:transparent; cursor:pointer; --p:22%; }
+  input[type=range]::-webkit-slider-runnable-track{ height:6px; border-radius:99px; background:linear-gradient(90deg,var(--menta) var(--p),var(--bd2) var(--p)); }
+  input[type=range]::-moz-range-track{ height:6px; border-radius:99px; background:linear-gradient(90deg,var(--menta) var(--p),var(--bd2) var(--p)); }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:24px; height:24px; margin-top:-9px; border-radius:50%; background:var(--crema); border:5px solid var(--menta); box-shadow:0 0 0 6px rgba(99,252,175,.14); }
+  input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%; background:var(--crema); border:5px solid var(--menta); box-shadow:0 0 0 6px rgba(99,252,175,.14); }
+  .escala{ display:flex; justify-content:space-between; font-size:11px; color:var(--gris-sec); margin-top:2px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  @media (min-width:900px){ .chips{ max-width:270px; justify-content:flex-end; } }
+  .chips button{ border:1px solid var(--bd2); background:transparent; color:var(--gris); border-radius:999px; padding:8px 12px; font-size:13px; cursor:pointer; line-height:1; }
+  .chips button:hover{ border-color:var(--menta); color:var(--crema); }
   .chips button.on{ background:var(--menta); color:var(--tinta); border-color:var(--menta); font-weight:700; }
 
-  .tres{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:10px; }
-  .tres div{ border:1px solid var(--bd); border-radius:14px; padding:10px 8px; text-align:center; background:var(--tinta2); }
-  .tres div.med{ background:var(--menta); border-color:var(--menta); color:var(--tinta); }
-  .tres small{ display:block; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; font-weight:600; color:var(--gris-sec); }
-  .tres .med small{ color:var(--tinta); opacity:.75; }
-  .tres b{ display:block; font-size:clamp(20px,6vw,26px); font-weight:700; margin:3px 0 1px; }
-  .tres i{ font-style:normal; font-size:12px; color:var(--gris-sec); }
-  .tres .med i{ color:var(--tinta); opacity:.75; }
-  .frase{ font-size:15px; line-height:1.45; color:var(--gris); margin-top:12px; }
-  .frase b{ color:var(--crema); }
+  /* cifras */
+  .kpis{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:14px; }
+  @media (min-width:900px){ .kpis{ grid-template-columns:1fr 1fr 1fr 1.25fr 1fr; } }
+  .kpi{ padding:16px 18px 15px; min-width:0; }
+  .kpi b{ display:block; font-size:clamp(30px,3.6vw,44px); font-weight:700; letter-spacing:-.03em; line-height:1.05; margin-top:8px; }
+  .kpi span{ display:block; font-size:12.5px; color:var(--gris-sec); margin-top:4px; }
+  .kpi.med{ background:var(--menta); border-color:var(--menta); color:var(--tinta); box-shadow:0 18px 50px -22px rgba(99,252,175,.55); }
+  .kpi.med .lbl, .kpi.med span{ color:var(--tinta); opacity:.72; }
+  .kpi.med b{ font-size:clamp(38px,4.6vw,56px); }
+  @media (max-width:899px){ .kpi.med{ grid-column:1/-1; order:-1; } }
+  .sube{ color:var(--peri); } .baja{ color:var(--rojo); }
+  .kpi.sube, .kpi.baja{ color:inherit; } .kpi.sube b{ color:var(--peri); } .kpi.baja b{ color:var(--rojo); }
 
-  table{ width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
-  th{ text-align:left; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--gris-sec); font-weight:600; padding:0 6px 6px; }
-  th:last-child, td:last-child{ text-align:right; }
-  td{ padding:7px 6px; border-top:1px solid var(--bd); color:var(--gris); font-variant-numeric:tabular-nums; }
-  td:last-child{ font-weight:700; }
-  tr.sube td:last-child{ color:var(--peri); } tr.baja td:last-child{ color:var(--rojo); }
-  tr.curso td{ color:var(--gris-sec); font-style:italic; }
-  tbody tr{ cursor:default; } tbody tr:hover td, tbody tr.sel td{ background:var(--tinta2); color:var(--crema); }
-  tr.raya td{ border-top:2px solid var(--menta); }
-  .tag{ font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--tinta); background:var(--menta); border-radius:999px; padding:2px 7px; margin-left:6px; font-weight:700; font-style:normal; }
+  /* gráfico */
+  .graf{ margin-top:14px; padding:18px 8px 10px 8px; position:relative; }
+  @media (min-width:900px){ .graf{ padding:22px 14px 12px; } }
+  .graf header{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px 20px; padding:0 10px 6px; }
+  .graf h2{ font-size:clamp(17px,2vw,21px); font-weight:600; letter-spacing:-.01em; }
+  .ley{ display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12px; color:var(--gris-sec); }
+  .ley i{ display:inline-block; width:18px; height:3px; border-radius:2px; vertical-align:middle; margin-right:6px; }
+  .ley i.b{ height:10px; background:rgba(99,252,175,.16); border-radius:3px; }
+  #svg{ display:block; width:100%; touch-action:pan-y; cursor:crosshair; }
+  #svg text{ font-family:'Bai Jamjuree',sans-serif; }
+  #svg .ep{ fill:none; stroke-linejoin:round; stroke-linecap:round; transition:opacity .15s; }
+  #svg.foco .ep{ opacity:.12; } #svg.foco .ep.on{ opacity:1; stroke-width:3; }
+  .tip{ position:absolute; z-index:3; pointer-events:none; min-width:190px; padding:11px 13px; border-radius:14px; border:1px solid var(--bd2); background:rgba(13,15,20,.94); backdrop-filter:blur(6px); font-size:12.5px; color:var(--gris); opacity:0; transition:opacity .12s; box-shadow:0 14px 40px -12px #000; }
+  .tip.ver{ opacity:1; }
+  .tip h4{ font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--gris-sec); font-weight:600; margin-bottom:6px; }
+  .tip div{ display:flex; justify-content:space-between; gap:18px; padding:2px 0; }
+  .tip div b{ color:var(--crema); font-weight:600; }
+  .tip div.m{ color:var(--menta); font-weight:600; } .tip div.m b{ color:var(--menta); font-size:15px; }
 
-  .lam canvas{ width:100%; height:auto; display:block; border-radius:18px; background:#FFF9F2; }
-  @media (min-width:940px){ .lam canvas{ width:auto; max-width:100%; max-height:calc(100vh - 96px); margin:0 auto; } .acc{ justify-content:center; } }
-  .acc{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px; }
-  .acc button{ border:0; background:var(--menta); color:var(--tinta); font-weight:700; font-size:14px; border-radius:999px; padding:11px 18px; cursor:pointer; }
-  .acc button.sec{ background:transparent; color:var(--gris); border:1px solid var(--bd); font-weight:600; }
-  .acc span{ font-size:12.5px; color:var(--gris-sec); }
-  .nota{ font-size:12.5px; line-height:1.5; color:var(--gris-sec); margin-top:18px; max-width:760px; }
+  /* tablas */
+  .dos{ display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin-top:14px; }
+  @media (min-width:900px){ .dos{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; } }
+  .tab{ padding:18px 18px 12px; }
+  .tab h2{ font-size:clamp(17px,2vw,21px); font-weight:600; letter-spacing:-.01em; }
+  .tab p{ font-size:13px; color:var(--gris-sec); margin-top:4px; line-height:1.45; }
+  table{ width:100%; border-collapse:collapse; margin-top:12px; font-size:14px; }
+  th{ font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--gris-sec); font-weight:600; padding:0 6px 8px; text-align:right; }
+  th:first-child, td:first-child{ text-align:left; }
+  td{ padding:9px 6px; border-top:1px solid var(--bd); color:var(--gris); text-align:right; }
+  td.t{ color:var(--menta); font-weight:700; }
+  tr.fin td{ color:var(--crema); font-weight:600; } tr.fin td.t{ font-size:16px; }
+  .tab p.frase{ font-size:15px; line-height:1.55; color:var(--gris); margin-top:16px; padding-top:14px; border-top:1px solid var(--bd); font-weight:300; }
+  .frase b{ color:var(--crema); font-weight:600; } .frase b.m{ color:var(--menta); }
+  .frase:empty{ display:none; }
+  .eps{ margin-top:10px; }
+  .fila{ display:grid; grid-template-columns:92px minmax(0,1fr) 54px; gap:10px; align-items:center; padding:6px 6px; border-radius:9px; font-size:13.5px; color:var(--gris); cursor:default; }
+  .fila:hover, .fila.sel{ background:rgba(255,255,255,.05); color:var(--crema); }
+  .fila .v{ text-align:right; font-weight:700; }
+  .barra{ position:relative; height:10px; }
+  .barra::before{ content:""; position:absolute; top:-5px; bottom:-5px; left:var(--z); width:1px; background:var(--bd2); }
+  .barra i{ position:absolute; top:0; bottom:0; border-radius:3px; }
+  .corte{ display:flex; align-items:center; gap:10px; font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--menta); font-weight:700; padding:5px 6px; }
+  .corte::before, .corte::after{ content:""; flex:1; height:1px; background:rgba(99,252,175,.45); }
+  .fila.curso{ color:var(--gris-sec); font-style:italic; }
+  .fila.es-med{ background:rgba(99,252,175,.09); color:var(--crema); }
+  .fila.es-med .v{ color:var(--menta); }
+
+  .pie{ display:flex; flex-wrap:wrap; gap:14px 30px; justify-content:space-between; align-items:flex-start; margin-top:26px; padding-top:18px; border-top:1px solid var(--bd); }
+  .nota{ font-size:12.5px; line-height:1.55; color:var(--gris-sec); max-width:820px; flex:1 1 420px; }
+  .pie .acc{ display:flex; flex-direction:column; gap:8px; align-items:flex-start; font-size:13px; }
+  .pie button{ border:1px solid var(--bd2); background:transparent; color:var(--gris); border-radius:999px; padding:9px 14px; font-size:13px; cursor:pointer; }
+  .pie button:hover{ border-color:var(--menta); color:var(--crema); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
     <img src="/assets/logo-empowered.webp" alt="Empowered Investor">
-    <a href="/dip/estudio/">El estudio completo</a>
+    <div class="vivo"><i></i><span id="dato">Cargando…</span></div>
   </div>
-  <div class="eyebrow">Empowered Investor · Nasdaq 100 desde 1985</div>
-  <h1>Qué pasó después de <em>una caída así</em></h1>
 
-  <div class="grid">
+  <div class="hero">
     <div>
-      <div class="card">
-        <div class="lbl">Hoy</div>
-        <div class="hoy" id="hoy">Cargando…</div>
-        <div class="dato" id="dato"></div>
-      </div>
-
-      <div class="card">
-        <div class="lbl">Caída desde el máximo</div>
-        <div class="big"><output id="vX">−15%</output><span id="vN"></span></div>
-        <input type="range" id="X" min="5" max="50" step="1" value="15" aria-label="Porcentaje de caída desde el máximo">
-        <div class="chips" id="chips"></div>
-      </div>
-
-      <div class="card c3">
-        <div class="lbl">Un año después</div>
-        <div class="tres" id="tres"></div>
-        <div class="frase" id="frase"></div>
-      </div>
-
-      <div class="card c4">
-        <div class="lbl">Cada una de esas veces</div>
-        <table>
-          <thead><tr><th id="thF">Día de la caída</th><th>Un año después</th></tr></thead>
-          <tbody id="filas"></tbody>
-        </table>
-      </div>
+      <div class="eyebrow">Research · Nasdaq 100 · 1985 a hoy</div>
+      <h1>Qué pasó después de <em>una caída así</em></h1>
     </div>
+    <p class="hoy" id="hoy"></p>
+  </div>
 
-    <div class="lam">
-      <canvas id="lienzo" width="2160" height="2700" role="img" aria-label="Lámina con cada caída del Nasdaq 100 y su resultado un año después"></canvas>
-      <div class="acc">
-        <button id="bajar">Descargar lámina</button>
-        <button id="copiar" class="sec">Copiar enlace con este porcentaje</button>
-        <span id="aviso"></span>
+  <div class="card ctl">
+    <div>
+      <div class="lbl">Caída desde el máximo</div>
+      <output id="vX">−15%</output>
+    </div>
+    <div>
+      <input type="range" id="X" min="5" max="50" step="1" value="15" aria-label="Porcentaje de caída desde el máximo">
+      <div class="escala"><span>−5%</span><span>−20%</span><span>−35%</span><span>−50%</span></div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card graf" id="graf">
+    <header>
+      <h2 id="gT">El año siguiente, caída por caída</h2>
+      <div class="ley">
+        <span><i style="background:var(--menta)"></i>Lo típico (mediana)</span>
+        <span><i class="b"></i>La mitad central de los casos</span>
+        <span><i style="background:var(--peri)"></i>Terminó arriba</span>
+        <span><i style="background:var(--rojo)"></i>Terminó abajo</span>
+        <span id="leyEsta"><i style="background:var(--crema)"></i>La de ahora</span>
       </div>
+    </header>
+    <svg id="svg" role="img" aria-label="Recorrido del Nasdaq 100 durante el año siguiente a cada caída"></svg>
+    <div class="tip" id="tip"></div>
+  </div>
+
+  <div class="dos">
+    <div class="card tab">
+      <h2>Con el paso de los meses</h2>
+      <p id="pPlazos"></p>
+      <table>
+        <thead><tr><th>Después de</th><th>Iba arriba</th><th>Peor</th><th>Típico</th><th>Mejor</th></tr></thead>
+        <tbody id="plazos"></tbody>
+      </table>
+      <p class="frase" id="frase"></p>
+    </div>
+    <div class="card tab">
+      <h2>Cada una de esas veces</h2>
+      <p id="pEps"></p>
+      <div class="eps" id="eps"></div>
     </div>
   </div>
 
-  <p class="nota" id="nota"></p>
+  <div class="pie">
+    <p class="nota" id="nota"></p>
+    <div class="acc">
+      <button id="copiar">Copiar enlace con este porcentaje</button>
+      <a href="/dip/estudio/">Estudio: comprar la caída con Atalaya</a>
+    </div>
+  </div>
 </div>
 
 <script src="ndx.js"></script>
 <script>
-/* /dip · creador de la lámina "qué pasó después de una caída así".
-   Datos: ndx.js (python dip/datos.py, cierres del Nasdaq 100 desde 1985) + los últimos meses de /.netlify/functions/ndx.
+/* /dip · research: qué hizo el Nasdaq 100 durante el año siguiente a cada caída de X% desde su máximo.
+   Datos: ndx.js (python dip/datos.py, cierres desde 1985) + los últimos meses de /.netlify/functions/ndx.
    Evento: primer cierre a −X% o peor desde el máximo histórico de cierre; se vuelve a armar cuando hay máximo nuevo.
-   Resultado: cierre en la misma fecha un año después (el último disponible). Misma receta del carrusel de nov 2026. */
-const TINTA = "#0d0f14", CREMA = "#FFF9F2", AZUL = "#5B6EF5", ROJO = "#FF3131", GRIS = "#5a6170";
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+   Resultado: cierre en la misma fecha un año después (el último disponible). Cada recorrido se lleva a una
+   malla de G pasos por fecha calendario para sacar mediana y cuartiles en cada momento del año. */
+const G = 120, MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const $ = id => document.getElementById(id);
 const S = { d: NDX.d.slice(), c: NDX.c.slice(), vivo: null };
-let X = 15, HOY = 15, R = null, sel = -1;
+let X = 15, HOY = 15, R = null, GEO = null;
 
 const pct = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v)) + "%";
+const cls = v => v > 0 ? "sube" : "baja";
 const fecha = dia => { const f = new Date(dia * 864e5); return f.getUTCDate() + " " + MESES[f.getUTCMonth()] + " " + f.getUTCFullYear(); };
-const anio = dia => new Date(dia * 864e5).getUTCFullYear();
 const veces = n => n === 1 ? "1 vez" : n + " veces";
+const cuantil = (o, p) => { const i = (o.length - 1) * p, a = Math.floor(i); return o[a] + (o[Math.min(a + 1, o.length - 1)] - o[a]) * (i - a); };
 
 function estado(){
   const { d, c } = S; let p = 0, ip = 0;
@@ -178,195 +241,176 @@ function calcular(x){
   }
   const lista = ev.map((i, n) => {
     const f = new Date(d[i] * 864e5); f.setUTCFullYear(f.getUTCFullYear() + 1);
-    const fin = f / 864e5, completo = fin <= d[N - 1];
-    let j = i; while (j + 1 < N && d[j + 1] <= fin) j++;
-    const paso = Math.max(1, Math.floor((j - i) / 110)), xs = [], vs = [];
-    for (let k = i; ; k = Math.min(k + paso, j)) { xs.push((d[k] - d[i]) / (fin - d[i])); vs.push((c[k] / c[i] - 1) * 100); if (k === j) break; }
-    return { dia: d[i], a: anio(d[i]), completo, v: vs[vs.length - 1], xs, vs, esta: !completo && !armado && n === ev.length - 1 };
+    const fin = f / 864e5, completo = fin <= d[N - 1], vs = [];
+    for (let g = 0, k = i; g <= G; g++) {
+      const dia = d[i] + (fin - d[i]) * g / G; if (dia > d[N - 1] + .5) break;
+      while (k + 1 < N && d[k + 1] <= dia) k++;
+      vs.push((c[k] / c[i] - 1) * 100);
+    }
+    return { dia: d[i], a: f.getUTCFullYear() - 1, completo, vs, v: vs[vs.length - 1], esta: !completo && !armado && n === ev.length - 1 };
   });
-  const ok = lista.filter(e => e.completo), orden = ok.map(e => e.v).sort((a, b) => a - b), n = orden.length;
-  const med = n ? (n % 2 ? orden[(n - 1) / 2] : (orden[n / 2 - 1] + orden[n / 2]) / 2) : null;
-  return { x, lista, ok, n, med, arriba: ok.filter(e => e.v > 0).length,
+  const ok = lista.filter(e => e.completo), n = ok.length, q = [];
+  for (let g = 0; n && g <= G; g++) {
+    const o = ok.map(e => e.vs[g]).sort((a, b) => a - b);
+    q.push({ min: o[0], p25: cuantil(o, .25), med: cuantil(o, .5), p75: cuantil(o, .75), max: o[n - 1], arriba: o.filter(v => v > 0).length });
+  }
+  return { x, lista, ok, n, q, med: n ? q[G].med : null, arriba: n ? q[G].arriba : 0,
            peor: ok.reduce((a, e) => !a || e.v < a.v ? e : a, null), mejor: ok.reduce((a, e) => !a || e.v > a.v ? e : a, null),
-           esta: lista.find(e => e.esta) || null, otras: lista.filter(e => !e.completo && !e.esta).length };
+           esta: lista.find(e => e.esta) || null };
 }
 
-/* ---------- lámina (1080×1350, dibujada al doble para que se vea nítida y se pueda bajar) */
-const cv = $("lienzo"), g = cv.getContext("2d"), M = 96;
-const logo = new Image(); logo.src = "/assets/logo-empowered-tinta.webp"; logo.onload = () => pintar();
-function t(x, y, s, o = {}){
-  g.font = (o.p || 400) + " " + (o.t || 46) + 'px "Bai Jamjuree", sans-serif';
-  g.textAlign = o.a || "left"; g.globalAlpha = o.o ?? 1;
-  if (o.halo) { g.lineWidth = 9; g.strokeStyle = CREMA; g.lineJoin = "round"; g.strokeText(s, x, y); }
-  g.fillStyle = o.c || TINTA; g.fillText(s, x, y); g.globalAlpha = 1;
-}
-function caja(x, y, w, h, r, relleno, borde){
-  g.beginPath(); g.roundRect(x, y, w, h, r);
-  if (relleno) { g.fillStyle = relleno; g.fill(); }
-  if (borde) { g.strokeStyle = borde; g.lineWidth = 2; g.stroke(); }
-}
-function punto(x, y, r, col){ g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); }
-
-function pintar(){
-  if (!R) return;
-  g.setTransform(2, 0, 0, 2, 0, 0);
-  g.fillStyle = CREMA; g.fillRect(0, 0, 1080, 1350);
-  if (logo.complete && logo.naturalWidth) g.drawImage(logo, M - 14, M - 20, 150, 150);
-  t(M, 1262, "@joseinvestor.cr", { t: 28, p: 600, c: GRIS });
-  const cx = "−" + R.x + "%", n = R.n;
-
-  t(M, 330, "El Nasdaq 100 cayó " + R.x + "%", { t: 66, p: 700 });
-  if (!n) {
-    t(M, 412, R.esta ? "y es la primera vez en un año" : "y no hay casos con el año completo", { t: 50, p: 700, c: AZUL });
-    t(M, 620, "Desde 1985 no hay ninguna caída de " + R.x + "%", { t: 36 });
-    t(M, 670, "con el año siguiente ya completo para medirla.", { t: 36 });
-    return;
-  }
-  t(M, 412, veces(n) + (R.esta ? " antes de esta" : " desde 1985"), { t: 66, p: 700, c: AZUL });
-  t(M, 466, (n === 1 ? "La línea es esa caída" : "Cada línea es una de esas caídas") + ": desde el día del " + cx + " hasta un año después.", { t: 22, p: 500, c: GRIS });
-
-  /* gráfico */
-  const x0 = 190, x1 = 820, yt = 510, yb = 870, todas = R.ok.concat(R.esta ? [R.esta] : []);
+/* ---------- gráfico */
+function dibujar(){
+  const svg = $("svg"), W = Math.max(300, $("graf").clientWidth - (innerWidth >= 900 ? 28 : 16)), ancho = W >= 700;
+  const H = ancho ? Math.min(540, Math.max(420, Math.round(innerHeight * .52))) : 340;
+  const x0 = ancho ? 62 : 44, x1 = W - (ancho ? 150 : 58), yt = 16, yb = H - 34, n = R.n;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.style.height = H + "px";
+  const todas = R.ok.concat(R.esta ? [R.esta] : []);
   let lo = -10, hi = 10; todas.forEach(e => e.vs.forEach(v => { if (v < lo) lo = v; if (v > hi) hi = v; }));
-  const paso = [10, 25, 50, 100, 200].find(s => (hi - lo) / s <= 5) || 400;
+  const paso = [10, 25, 50, 100, 200].find(s => (hi - lo) / s <= (ancho ? 7 : 5)) || 400;
   lo = Math.floor(lo / paso) * paso; hi = Math.ceil(hi / paso) * paso;
-  const px = x => x0 + Math.min(x, 1) * (x1 - x0), py = v => yb - (v - lo) / (hi - lo) * (yb - yt);
-  for (let v = lo; v <= hi; v += paso) {
-    g.beginPath(); g.moveTo(x0, py(v)); g.lineTo(x1, py(v)); g.strokeStyle = TINTA;
-    g.globalAlpha = v === 0 ? .4 : .08; g.lineWidth = v === 0 ? 3 : 2; g.setLineDash(v === 0 ? [6, 8] : []); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
-    t(x0 - 14, py(v) + 9, v === 0 ? "0%" : pct(v), { t: 25, p: 600, c: GRIS, a: "right" });
-  }
-  t(x0, yb + 42, "Día del " + cx, { t: 25, p: 600, c: GRIS });
-  t((x0 + x1) / 2, yb + 42, "6 meses", { t: 25, p: 600, c: GRIS, a: "center" });
-  t(x1, yb + 42, "1 año", { t: 25, p: 600, c: GRIS, a: "right" });
-  const linea = (e, col, w, op) => {
-    g.beginPath(); e.xs.forEach((x, i) => i ? g.lineTo(px(x), py(e.vs[i])) : g.moveTo(px(x), py(e.vs[i])));
-    g.strokeStyle = col; g.lineWidth = w; g.lineJoin = g.lineCap = "round"; g.globalAlpha = op; g.stroke(); g.globalAlpha = 1;
-  };
-  const elegida = sel >= 0 ? R.lista[sel] : null;
-  R.ok.filter(e => e.v > 0).forEach(e => linea(e, AZUL, 4, elegida ? .22 : .5));
-  R.ok.filter(e => e.v <= 0).forEach(e => linea(e, ROJO, elegida ? 4 : 6, elegida ? .3 : 1));
-  if (R.esta) linea(R.esta, TINTA, 6, 1);
-  if (elegida && elegida.completo) linea(elegida, elegida.v > 0 ? AZUL : ROJO, 8, 1);
-
-  /* etiquetas al final del año: peor, típica y mejor (o la fila elegida), sin encimarse */
-  const col = v => v > 0 ? AZUL : ROJO, et = [];
-  if (elegida && elegida.completo) et.push({ y: py(elegida.v), s: elegida.a + ": " + pct(elegida.v), c: col(elegida.v), t: 30, r: 11 });
-  else {
-    if (n > 1) et.push({ y: py(R.mejor.v), s: R.mejor.a + ": " + pct(R.mejor.v), c: col(R.mejor.v), t: 28, r: 9 });
-    et.push({ y: py(R.med), s: (n > 1 ? "Típica: " : R.ok[0].a + ": ") + pct(R.med), c: TINTA, t: 30, r: 12 });
-    if (n > 1) et.push({ y: py(R.peor.v), s: R.peor.a + ": " + pct(R.peor.v), c: col(R.peor.v), t: 28, r: 9 });
-  }
-  et.sort((a, b) => a.y - b.y); et.forEach(e => e.ty = e.y + 10);
-  for (let i = 1; i < et.length; i++) et[i].ty = Math.max(et[i].ty, et[i - 1].ty + 38);
-  const sobra = et.length ? et[et.length - 1].ty - (yb + 12) : 0;
-  if (sobra > 0) { et[et.length - 1].ty -= sobra; for (let i = et.length - 2; i >= 0; i--) et[i].ty = Math.min(et[i].ty, et[i + 1].ty - 38); }
-  et.forEach(e => { punto(x1, e.y, e.r, e.c); t(x1 + 20, e.ty, e.s, { t: e.t, p: 700, c: e.c }); });
-  if (R.esta) {
-    const e = R.esta, xe = px(e.xs[e.xs.length - 1]), ye = py(e.v), der = xe < x0 + 150;
-    punto(xe, ye, 11, TINTA);
-    t(der ? xe + 18 : xe, der ? ye + 10 : ye - 22, "Esta: va " + pct(e.v), { t: 28, p: 700, a: der ? "left" : "center", halo: true });
-  }
-
-  /* peor · típico · mejor */
-  const bw = 285, bh = 118, by = 944, cajas = n > 1
-    ? [["PEOR CASO", R.peor.v, "en " + R.peor.a, 0], ["LO TÍPICO", R.med, "la mediana", 1], ["MEJOR CASO", R.mejor.v, "en " + R.mejor.a, 0]]
-    : [null, ["LA ÚNICA VEZ", R.med, "en " + R.ok[0].a, 1], null];
-  cajas.forEach((b, i) => {
-    if (!b) return;
-    const bx = M + i * (bw + 16.5), m = bx + bw / 2;
-    caja(bx, by, bw, bh, 18, b[3] ? AZUL : null, b[3] ? null : "rgba(13,15,20,.16)");
-    t(m, by + 30, b[0], { t: 19, p: 700, c: b[3] ? CREMA : GRIS, a: "center", o: b[3] ? .85 : 1 });
-    t(m, by + 82, pct(b[1]), { t: 52, p: 700, c: b[3] ? CREMA : col(b[1]), a: "center" });
-    t(m, by + 107, b[2], { t: 19, p: 500, c: b[3] ? CREMA : GRIS, a: "center", o: b[3] ? .85 : 1 });
+  const px = g => x0 + g / G * (x1 - x0), py = v => yb - (v - lo) / (hi - lo) * (yb - yt);
+  const camino = vs => vs.map((v, g) => (g ? "L" : "M") + px(g).toFixed(1) + " " + py(v).toFixed(1)).join("");
+  const fs = ancho ? 12.5 : 11;
+  let s = `<defs><linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#63FCAF" stop-opacity=".04"/><stop offset="1" stop-color="#63FCAF" stop-opacity=".2"/></linearGradient></defs>`;
+  for (let v = lo; v <= hi; v += paso)
+    s += `<line x1="${x0}" x2="${x1}" y1="${py(v)}" y2="${py(v)}" stroke="${v === 0 ? "#5d6675" : "#232a35"}" stroke-width="1" ${v === 0 ? 'stroke-dasharray="4 5"' : ""}/>
+          <text x="${x0 - 10}" y="${py(v) + 4}" text-anchor="end" font-size="${fs}" fill="#7F8896">${v === 0 ? "0%" : pct(v)}</text>`;
+  [[0, "Día del −" + R.x + "%", "start"], [30, "3 meses", "middle"], [60, "6 meses", "middle"], [90, "9 meses", "middle"], [120, "1 año", "end"]].forEach(([g, tx, a]) => {
+    if (g % 60 && g) s += `<line x1="${px(g)}" x2="${px(g)}" y1="${yt}" y2="${yb}" stroke="#1b212a" stroke-width="1"/>`;
+    if (ancho || g % 60 === 0) s += `<text x="${px(g)}" y="${H - 10}" text-anchor="${a}" font-size="${fs}" fill="#7F8896">${tx}</text>`;
   });
-
-  if (n > 1) {
-    t(M, 1122, "Un año después iba arriba", { t: 40 });
-    t(M, 1170, "en " + R.arriba + " de esas " + n + " veces.", { t: 40, p: 700, c: AZUL });
-  } else {
-    t(M, 1122, "Solo había pasado una vez.", { t: 40 });
-    t(M, 1170, "Un año después iba " + pct(R.med) + ".", { t: 40, p: 700, c: col(R.med) });
+  if (n > 2) s += `<path d="${camino(R.q.map(q => q.p75))}${R.q.map((q, g) => "L" + px(G - g).toFixed(1) + " " + py(R.q[G - g].p25).toFixed(1)).join("")}Z" fill="url(#gb)"/>`;
+  R.lista.forEach((e, i) => { if (e.completo) s += `<path class="ep" data-i="${i}" d="${camino(e.vs)}" stroke="${e.v > 0 ? "#8B9BFF" : "#FF6B5E"}" stroke-width="${e.v > 0 ? 1.4 : 1.8}" opacity="${e.v > 0 ? .42 : .85}"/>`; });
+  if (n > 1) s += `<path d="${camino(R.q.map(q => q.med))}" fill="none" stroke="#0d0f14" stroke-width="7" stroke-linejoin="round" opacity=".55"/><path d="${camino(R.q.map(q => q.med))}" fill="none" stroke="#63FCAF" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if (R.esta) {
+    const e = R.esta, g = e.vs.length - 1, der = px(g) < x0 + 90;
+    s += `<path d="${camino(e.vs)}" fill="none" stroke="#FEF9F3" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${px(g)}" cy="${py(e.v)}" r="5" fill="#FEF9F3"><animate attributeName="r" values="5;8;5" dur="2.2s" repeatCount="indefinite"/></circle>
+      <text x="${px(g) + (der ? 12 : 0)}" y="${py(e.v) + (der ? -12 : -16)}" text-anchor="${der ? "start" : "middle"}" font-size="${fs + 1}" font-weight="700" fill="#FEF9F3" stroke="#151a21" stroke-width="5" paint-order="stroke">Hoy ${pct(e.v)}</text>`;
   }
-  const pie = n > 1 ? [". Lo típico es la mediana: la mitad de las veces", "le fue mejor y la otra mitad, peor. Rendimientos pasados no garantizan nada."]
-                    : [". Un solo caso es una anécdota,", "no una estadística. Rendimientos pasados no garantizan nada."];
-  t(M, 1204, "Nasdaq 100, de 1985 al " + fecha(S.d[S.d.length - 1]) + pie[0], { t: 20, p: 500, c: GRIS });
-  t(M, 1229, pie[1], { t: 20, p: 500, c: GRIS });
+  /* etiquetas al cierre del año, sin encimarse */
+  if (n) {
+    const et = n > 1 ? [{ v: R.mejor.v, a: "Mejor · " + R.mejor.a, c: R.mejor.v > 0 ? "#8B9BFF" : "#FF6B5E" }, { v: R.med, a: "Lo típico", c: "#63FCAF", m: 1 }, { v: R.peor.v, a: "Peor · " + R.peor.a, c: R.peor.v > 0 ? "#8B9BFF" : "#FF6B5E" }]
+                     : [{ v: R.med, a: "En " + R.ok[0].a, c: R.med > 0 ? "#8B9BFF" : "#FF6B5E", m: 1 }];
+    const alto = ancho ? 38 : 20;
+    et.forEach(e => e.y = py(e.v)); et.sort((a, b) => a.y - b.y); et.forEach(e => e.ty = e.y);
+    for (let i = 1; i < et.length; i++) et[i].ty = Math.max(et[i].ty, et[i - 1].ty + alto);
+    const sobra = et[et.length - 1].ty - (yb - 4);
+    if (sobra > 0) { et[et.length - 1].ty -= sobra; for (let i = et.length - 2; i >= 0; i--) et[i].ty = Math.min(et[i].ty, et[i + 1].ty - alto); }
+    et.forEach(e => {
+      s += `<circle cx="${x1}" cy="${e.y}" r="${e.m ? 5.5 : 4}" fill="${e.c}" stroke="#151a21" stroke-width="2"/>`;
+      s += ancho ? `<text x="${x1 + 14}" y="${e.ty - 3}" font-size="11" letter-spacing=".08em" fill="#7F8896">${e.a.toUpperCase()}</text><text x="${x1 + 14}" y="${e.ty + 15}" font-size="${e.m ? 20 : 16}" font-weight="700" fill="${e.c}">${pct(e.v)}</text>`
+                 : `<text x="${x1 + 9}" y="${e.ty + 4}" font-size="${e.m ? 14 : 12}" font-weight="700" fill="${e.c}">${pct(e.v)}</text>`;
+    });
+  } else s += `<text x="${(x0 + x1) / 2}" y="${(yt + yb) / 2}" text-anchor="middle" font-size="14" fill="#7F8896">Sin casos con el año completo</text>`;
+  s += `<g id="cursor" opacity="0"><line id="cl" y1="${yt}" y2="${yb}" stroke="#FEF9F3" stroke-width="1" opacity=".35"/><circle id="cc" r="5" fill="#63FCAF" stroke="#0d0f14" stroke-width="2"/></g>`;
+  svg.innerHTML = s; GEO = { x0, x1, px, py, W };
+}
+function mover(ev){
+  if (!GEO || !R.n) return;
+  const r = $("svg").getBoundingClientRect(), x = (ev.clientX - r.left) * GEO.W / r.width;
+  const g = Math.max(0, Math.min(G, Math.round((x - GEO.x0) / (GEO.x1 - GEO.x0) * G))), q = R.q[g], n = R.n;
+  $("cursor").setAttribute("opacity", 1);
+  $("cl").setAttribute("x1", GEO.px(g)); $("cl").setAttribute("x2", GEO.px(g));
+  $("cc").setAttribute("cx", GEO.px(g)); $("cc").setAttribute("cy", GEO.py(q.med));
+  const m = g / 10, cuando = g === 0 ? "El día de la caída" : g === G ? "Un año después" : m < 1 ? "A los " + Math.round(m * 30.4) + " días" : "A los " + (m % 1 ? m.toFixed(1) : m) + (m === 1 ? " mes" : " meses");
+  const esta = R.esta && R.esta.vs[g] !== undefined ? `<div><span>La de ahora</span><b>${pct(R.esta.vs[g])}</b></div>` : "";
+  $("tip").innerHTML = `<h4>${cuando}</h4><div class="m"><span>Lo típico</span><b>${pct(q.med)}</b></div>` +
+    (n > 2 ? `<div><span>Mitad central</span><b>${pct(q.p25)} a ${pct(q.p75)}</b></div>` : "") +
+    (n > 1 ? `<div><span>Mejor</span><b>${pct(q.max)}</b></div><div><span>Peor</span><b>${pct(q.min)}</b></div><div><span>Iban arriba</span><b>${q.arriba} de ${n}</b></div>` : "") + esta;
+  const tip = $("tip"), gr = $("graf").getBoundingClientRect(), tx = r.left - gr.left + GEO.px(g) * r.width / GEO.W, tw = tip.offsetWidth;
+  tip.style.left = Math.max(8, Math.min(gr.width - tw - 8, tx + (tx + tw + 24 > gr.width ? -tw - 16 : 16))) + "px";
+  tip.style.top = (r.top - gr.top + 18) + "px"; tip.classList.add("ver");
+}
+function soltar(){ const c = $("cursor"); if (c) c.setAttribute("opacity", 0); $("tip").classList.remove("ver"); }
+function foco(i){
+  $("svg").classList.toggle("foco", i >= 0);
+  document.querySelectorAll("#svg .ep").forEach(p => p.classList.toggle("on", +p.dataset.i === i));
+  document.querySelectorAll("#eps .fila").forEach(f => f.classList.toggle("sel", +f.dataset.i === i));
 }
 
-/* ---------- panel */
+/* ---------- cifras y tablas */
 function chips(){
   const base = [10, 15, 20, 25, 30].filter(v => v !== HOY);
-  $("chips").innerHTML = `<button data-x="${HOY}">Hoy (−${HOY}%)</button>` + base.map(v => `<button data-x="${v}">−${v}%</button>`).join("");
+  $("chips").innerHTML = `<button data-x="${HOY}">Hoy · −${HOY}%</button>` + base.map(v => `<button data-x="${v}">−${v}%</button>`).join("");
 }
 function render(){
-  R = calcular(X); sel = -1;
-  const n = R.n;
-  $("X").value = X; $("vX").textContent = "−" + X + "%";
-  $("vN").textContent = n ? "pasó " + veces(n) + (R.esta ? " antes de esta" : " desde 1985") : "sin casos con el año completo";
+  R = calcular(X);
+  const n = R.n, pocos = n > 1 && n < 6;
+  $("X").value = X; $("X").style.setProperty("--p", (X - 5) / 45 * 100 + "%"); $("vX").textContent = "−" + X + "%";
   document.querySelectorAll("#chips button").forEach(b => b.classList.toggle("on", +b.dataset.x === X));
-  $("thF").textContent = "Día del −" + X + "%";
-  const cls = v => v > 0 ? "color:var(--peri)" : "color:var(--rojo)";
-  $("tres").innerHTML = !n ? "" : n === 1
-    ? `<div class="med" style="grid-column:1/-1"><small>La única vez</small><b>${pct(R.med)}</b><i>en ${R.ok[0].a}</i></div>`
-    : `<div><small>Peor caso</small><b style="${cls(R.peor.v)}">${pct(R.peor.v)}</b><i>en ${R.peor.a}</i></div>
-       <div class="med"><small>Lo típico</small><b>${pct(R.med)}</b><i>la mediana</i></div>
-       <div><small>Mejor caso</small><b style="${cls(R.mejor.v)}">${pct(R.mejor.v)}</b><i>en ${R.mejor.a}</i></div>`;
-  $("frase").innerHTML = !n ? "Con este porcentaje todavía no hay ninguna caída con el año siguiente completo."
-    : n === 1 ? "Solo había pasado una vez. Con un solo caso esto es una anécdota, no una estadística."
-    : `Un año después iba arriba en <b>${R.arriba} de esas ${n} veces</b>.` + (n < 6 ? " Son pocos casos: tomalo como referencia, no como regla." : "");
-  /* tabla: de mejor a peor, con la raya de la mediana */
+  $("leyEsta").style.display = R.esta ? "" : "none";
+  $("gT").textContent = n ? "El año siguiente a cada caída de " + X + "%" : "Caídas de " + X + "%";
+  const k = (lbl, b, sub, extra = "") => `<div class="card kpi ${extra}"><div class="lbl">${lbl}</div><b>${b}</b><span>${sub}</span></div>`;
+  $("kpis").innerHTML = !n
+    ? k("Veces que pasó", "0", "con el año siguiente completo") + k("Lo típico", "—", "todavía no hay casos para medir", "med")
+    : k("Veces que pasó", n, R.esta ? "antes de esta, desde 1985" : "desde 1985")
+    + k("Iba arriba al año", n > 1 ? R.arriba + " de " + n : (R.arriba ? "Sí" : "No"), n > 1 ? Math.round(R.arriba / n * 100) + "% de las veces" : "la única vez")
+    + (n > 1 ? k("Peor caso", pct(R.peor.v), "la de " + R.peor.a, cls(R.peor.v)) : "")
+    + k("Lo típico, un año después", pct(R.med), n > 1 ? "mediana: la mitad terminó mejor y la mitad peor" : "un solo caso, es una anécdota", "med")
+    + (n > 1 ? k("Mejor caso", pct(R.mejor.v), "la de " + R.mejor.a, cls(R.mejor.v)) : "");
+
+  $("pPlazos").textContent = !n ? "Sin casos todavía." : (n > 1 ? "Cómo iban esas " + n + " veces" : "Cómo iba esa única vez") + " a medida que pasaba el año." + (pocos ? " Son pocos casos: sirve de referencia, no de regla." : "");
+  $("plazos").innerHTML = !n ? "" : [[10, "1 mes"], [30, "3 meses"], [60, "6 meses"], [90, "9 meses"], [120, "1 año"]].map(([g, tx]) => {
+    const q = R.q[g];
+    return `<tr class="${g === G ? "fin" : ""}"><td>${tx}</td><td>${q.arriba} de ${n}</td><td class="${cls(q.min)}">${pct(q.min)}</td><td class="t">${pct(q.med)}</td><td class="${cls(q.max)}">${pct(q.max)}</td></tr>`;
+  }).join("");
+
+  $("frase").innerHTML = n < 2 ? "" : `De las <b>${n} veces</b> que el Nasdaq 100 cayó ${X}% desde su máximo, un año después iba arriba en <b>${R.arriba}</b>. Lo típico fue <b class="m">${pct(R.med)}</b>` +
+    (n > 2 ? `, y la mitad central de los casos terminó entre ${pct(R.q[G].p25)} y ${pct(R.q[G].p75)}` : "") + `. La peor fue la de ${R.peor.a} (${pct(R.peor.v)}) y la mejor la de ${R.mejor.a} (${pct(R.mejor.v)}).`;
+
+  /* cada caída, de mejor a peor, con la raya de la mediana */
   const ord = R.lista.map((e, i) => ({ e, i })).filter(o => o.e.completo).sort((a, b) => b.e.v - a.e.v);
-  let h = "", raya = false;
+  const pos = Math.max(0, ...ord.map(o => o.e.v)), neg = Math.max(0, ...ord.map(o => -o.e.v)), tot = pos + neg || 1, z = neg / tot * 100;
+  let h = "", raya = n < 2;
   ord.forEach(o => {
-    const bajo = o.e.v < R.med, exacta = n % 2 === 1 && o.e.v === R.med;
-    const marca = (!raya && bajo && !exacta) ? " raya" : ""; if (bajo || exacta) raya = true;
-    h += `<tr data-i="${o.i}" class="${o.e.v > 0 ? "sube" : "baja"}${marca}"><td>${fecha(o.e.dia)}${exacta ? '<span class="tag">mediana</span>' : ""}</td><td>${pct(o.e.v)}</td></tr>`;
+    const v = o.e.v, esMed = n > 1 && n % 2 === 1 && v === R.med;
+    if (!raya && !esMed && v < R.med) { h += `<div class="corte">Mediana ${pct(R.med)}</div>`; raya = true; }
+    if (esMed) raya = true;
+    const w = Math.abs(v) / tot * 100;
+    h += `<div class="fila${esMed ? " es-med" : ""}" data-i="${o.i}"><span>${fecha(o.e.dia)}</span><span class="barra" style="--z:${z}%"><i style="left:${v > 0 ? z : z - w}%;width:${w}%;background:${esMed ? "var(--menta)" : v > 0 ? "var(--peri)" : "var(--rojo)"}"></i></span><span class="v ${esMed ? "" : cls(v)}">${pct(v)}</span></div>`;
   });
-  R.lista.forEach(e => { if (!e.completo) h += `<tr class="curso"><td>${fecha(e.dia)} · ${e.esta ? "esta, en curso" : "sin el año completo"}</td><td>va ${pct(e.v)}</td></tr>`; });
-  $("filas").innerHTML = h || '<tr class="curso"><td colspan="2">Sin casos</td></tr>';
-  pintar();
+  R.lista.forEach(e => { if (!e.completo) h += `<div class="fila curso"><span>${fecha(e.dia)}</span><span>${e.esta ? "la de ahora, en curso" : "sin el año completo"}</span><span class="v">${pct(e.v)}</span></div>`; });
+  $("eps").innerHTML = h || '<div class="fila curso"><span></span><span>Sin casos</span><span></span></div>';
+  $("pEps").textContent = n ? "El día que cruzó el −" + X + "% y cuánto había ganado o perdido un año después." + (innerWidth >= 900 ? " Pasá el mouse por una para verla en el gráfico." : "") : "";
+  dibujar();
   try { history.replaceState(null, "", X === HOY ? location.pathname : "?c=" + X); } catch (e) {}
 }
 function pintarHoy(){
   const e = estado(), dd = Math.abs(e.dd);
   $("hoy").innerHTML = dd < 0.05
-    ? "El Nasdaq 100 está <b>en su máximo histórico</b>."
-    : `El Nasdaq 100 está <span class="n">${dd.toFixed(1)}%</span> abajo de su máximo del <b>${fecha(e.pico)}</b>.`;
-  const hora = S.vivo ? new Date(S.vivo * 1000).toLocaleString("es-CR", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : null;
-  $("dato").textContent = hora ? "Último precio: " + hora + " (hora de aquí). Se actualiza solo cada vez que abrís la página."
-    : "Datos al cierre del " + fecha(e.ult) + ".";
+    ? "El Nasdaq 100 está <b>en su máximo histórico</b>. Movés la barra y ves qué pasó después de cada caída de ese tamaño."
+    : `Hoy el Nasdaq 100 está <b>${dd.toFixed(1)}% abajo</b> de su máximo del ${fecha(e.pico)}. Esto es lo que hizo durante el año siguiente cada vez que cayó así desde 1985.`;
+  $("dato").textContent = S.vivo ? "Último precio: " + new Date(S.vivo * 1000).toLocaleString("es-CR", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Datos al cierre del " + fecha(e.ult);
   $("nota").innerHTML = "Nasdaq 100 (índice, solo precio, sin dividendos), cierres diarios desde octubre de 1985 hasta el " + fecha(e.ult) +
     ". Una caída cuenta el primer día que el índice cierra a ese porcentaje o más abajo de su máximo histórico, y no vuelve a contar hasta que haya un máximo nuevo. " +
-    "El resultado es el cierre un año después de ese día. Las caídas con menos de un año no entran en los números. Lo que pasó antes no garantiza lo que viene.";
+    "El resultado es el cierre un año después de ese día. Las caídas con menos de un año no entran en los números. La banda verde es el rango donde cayó la mitad central de los casos (del percentil 25 al 75). Lo que pasó antes no garantiza lo que viene.";
   return Math.max(5, Math.min(50, Math.floor(dd)));
 }
 
-$("X").addEventListener("input", e => { X = +e.target.value; render(); });
-$("chips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { X = +b.dataset.x; render(); } });
-$("filas").addEventListener("mouseover", e => { const r = e.target.closest("tr[data-i]"); const i = r ? +r.dataset.i : -1; if (i !== sel) { sel = i; document.querySelectorAll("#filas tr").forEach(x => x.classList.toggle("sel", x === r)); pintar(); } });
-$("filas").addEventListener("mouseleave", () => { if (sel >= 0) { sel = -1; document.querySelectorAll("#filas tr.sel").forEach(x => x.classList.remove("sel")); pintar(); } });
-$("bajar").addEventListener("click", () => {
-  cv.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "nasdaq-caida-" + X + "-" + new Date().toISOString().slice(0, 10) + ".png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, "image/png");
-});
-$("copiar").addEventListener("click", () => {
-  const u = location.origin + location.pathname + "?c=" + X;
-  (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => $("aviso").textContent = "Copiado", () => $("aviso").textContent = u);
-  setTimeout(() => $("aviso").textContent = "", 4000);
-});
-
-/* arranque: con la foto guardada, y encima los últimos meses en vivo si la función responde */
 const pedido = +new URLSearchParams(location.search).get("c");
 let fijo = pedido >= 5 && pedido <= 50;
+$("X").addEventListener("input", e => { fijo = true; X = +e.target.value; render(); });
+$("chips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { fijo = true; X = +b.dataset.x; render(); } });
+$("svg").addEventListener("pointermove", mover); $("svg").addEventListener("pointerdown", mover); $("svg").addEventListener("pointerleave", soltar);
+$("eps").addEventListener("mouseover", e => { const f = e.target.closest(".fila[data-i]"); foco(f ? +f.dataset.i : -1); });
+$("eps").addEventListener("mouseleave", () => foco(-1));
+$("copiar").addEventListener("click", e => {
+  const u = location.origin + location.pathname + "?c=" + X, b = e.currentTarget, antes = b.textContent;
+  (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => b.textContent = "Enlace copiado", () => b.textContent = u);
+  setTimeout(() => b.textContent = antes, 3000);
+});
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => R && dibujar(), 120); });
+
+/* arranque: con la foto guardada, y encima los últimos meses en vivo si la función responde */
 HOY = pintarHoy(); X = fijo ? Math.round(pedido) : HOY; chips(); render();
-$("X").addEventListener("input", () => fijo = true); $("chips").addEventListener("click", () => fijo = true);
-if (document.fonts && document.fonts.load) Promise.all([400, 500, 600, 700].map(p => document.fonts.load(p + ' 40px "Bai Jamjuree"'))).then(pintar, () => {});
 if (!/^(localhost|127\.)/.test(location.hostname) || window.NDX_VIVO) fetch("/.netlify/functions/ndx").then(r => r.ok ? r.json() : Promise.reject()).then(v => {
   if (!v || !v.d || v.d.length < 20) return;
   let k = S.d.length; while (k > 0 && S.d[k - 1] >= v.d[0]) k--;
   if (k === S.d.length && S.d[k - 1] < v.d[0] - 5) return;          /* hueco entre la foto y lo nuevo: mejor quedarse con la foto */
   S.d = S.d.slice(0, k).concat(v.d); S.c = S.c.slice(0, k).concat(v.c); S.vivo = v.t;
-  const x = X, eraHoy = !fijo; HOY = pintarHoy(); X = eraHoy ? HOY : x; chips(); render();
+  HOY = pintarHoy(); if (!fijo) X = HOY; chips(); render();
 }).catch(() => {});
 </script>
 </body>
