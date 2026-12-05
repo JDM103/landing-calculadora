@@ -1,20 +1,45 @@
-"""Foto de respaldo para /dip: cierres diarios del Nasdaq 100 (^NDX, solo precio) desde octubre de 1985.
-Escribe ndx.js al lado. La página la usa de base y le pega encima los últimos meses que trae la función
-netlify/functions/ndx.js, así que solo hace falta volver a correrlo de vez en cuando.
+"""Foto de respaldo para /dip: cierres diarios del Nasdaq 100 (^NDX, desde oct 1985) y del S&P 500 (^GSPC,
+desde dic 1927), solo precio, más la tasa de las letras del Tesoro a 3 meses de cada día (para reconstruir
+los fondos apalancados 2x y 3x en la página). Escribe datos.js al lado.
+
+La página usa esta foto de base y le pega encima los últimos meses que trae netlify/functions/ndx.js,
+así que solo hace falta volver a correrlo de vez en cuando.
 
 Uso:  python dip/datos.py
 """
+import bisect
+import csv
 import datetime as dt
 import json
 import urllib.request
 from pathlib import Path
 
-u = "https://query1.finance.yahoo.com/v8/finance/chart/%5ENDX?period1=0&period2=9999999999&interval=1d"
-r = json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})))["chart"]["result"][0]
-d, c = [], []
-for t, x in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]):
-    if x:
-        d.append(t // 86400)          # días desde 1970 (la barra diaria abre 9:30 de Nueva York, mismo día en UTC)
-        c.append(round(x, 2))
-Path(__file__).with_name("ndx.js").write_text("window.NDX=" + json.dumps({"d": d, "c": c}, separators=(",", ":")) + ";\n", encoding="utf-8")
-print(len(d), "cierres,", dt.date.fromtimestamp(d[0] * 86400 + 43200), "a", dt.date.fromtimestamp(d[-1] * 86400 + 43200), "último", c[-1])
+AQUI = Path(__file__).resolve().parent
+TBILL = AQUI.parent / "edge" / "data" / "tbill_3m_fred_dtb3.csv"   # FRED DTB3, desde 1954
+
+tb = {}
+for r in csv.reader(open(TBILL, encoding="utf-8")):
+    try:
+        tb[dt.date.fromisoformat(r[0]).toordinal() - dt.date(1970, 1, 1).toordinal()] = float(r[1])
+    except ValueError:
+        pass
+tk = sorted(tb)
+
+
+def serie(simbolo):
+    u = "https://query1.finance.yahoo.com/v8/finance/chart/%s?period1=-2000000000&period2=9999999999&interval=1d" % simbolo
+    r = json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})))["chart"]["result"][0]
+    d, c, rf = [], [], []
+    for t, x in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]):
+        if x:
+            dia = t // 86400              # días desde 1970 (la barra diaria abre 9:30 de Nueva York, mismo día en UTC)
+            k = bisect.bisect_right(tk, dia) - 1
+            d.append(dia)
+            c.append(round(x, 2))
+            rf.append(tb[tk[k]] if k >= 0 else None)   # antes de 1954 no hay tasa diaria: ahí no se reconstruyen los apalancados
+    print(simbolo, len(d), "cierres,", dt.date(1970, 1, 1) + dt.timedelta(days=d[0]), "a", dt.date(1970, 1, 1) + dt.timedelta(days=d[-1]), "último", c[-1])
+    return {"d": d, "c": c, "rf": rf}
+
+
+D = {"ndx": serie("%5ENDX"), "spx": serie("%5EGSPC")}
+(AQUI / "datos.js").write_text("window.DIP=" + json.dumps(D, separators=(",", ":")) + ";\n", encoding="utf-8")
