@@ -184,7 +184,7 @@
 
   <div class="dos">
     <div class="card tab">
-      <h2>Con el paso de los meses</h2>
+      <h2>Con el paso del tiempo</h2>
       <p id="pPlazos"></p>
       <table>
         <thead><tr><th>Después de</th><th>Iba arriba</th><th>Peor</th><th>Típico</th><th>Mejor</th></tr></thead>
@@ -254,7 +254,19 @@ function calcular(x){
     const o = ok.map(e => e.vs[g]).sort((a, b) => a - b);
     q.push({ min: o[0], p25: cuantil(o, .25), med: cuantil(o, .5), p75: cuantil(o, .75), max: o[n - 1], arriba: o.filter(v => v > 0).length });
   }
-  return { x, lista, ok, n, q, med: n ? q[G].med : null, arriba: n ? q[G].arriba : 0,
+  /* plazos de más de un año (18 a 60 meses): entran solo las caídas que ya cumplieron ese tiempo */
+  const largo = [18, 24, 30, 36, 42, 48, 54, 60].map(m => {
+    const o = [];
+    ev.forEach(i => {
+      const f = new Date(d[i] * 864e5); f.setUTCMonth(f.getUTCMonth() + m);
+      const fin = f / 864e5; if (fin > d[N - 1]) return;
+      let a = i, b = N - 1; while (a < b) { const h = (a + b + 1) >> 1; if (d[h] <= fin) a = h; else b = h - 1; }
+      o.push((c[a] / c[i] - 1) * 100);
+    });
+    o.sort((a, b) => a - b);
+    return { m, n: o.length, min: o[0], med: o.length ? cuantil(o, .5) : null, max: o[o.length - 1], arriba: o.filter(v => v > 0).length };
+  });
+  return { x, lista, ok, n, q, largo, med: n ? q[G].med : null, arriba: n ? q[G].arriba : 0,
            peor: ok.reduce((a, e) => !a || e.v < a.v ? e : a, null), mejor: ok.reduce((a, e) => !a || e.v > a.v ? e : a, null),
            esta: lista.find(e => e.esta) || null };
 }
@@ -351,11 +363,12 @@ function render(){
     + k("Lo típico, un año después", pct(R.med), n > 1 ? "mediana: la mitad terminó mejor y la mitad peor" : "un solo caso, es una anécdota", "med")
     + (n > 1 ? k("Mejor caso", pct(R.mejor.v), "la de " + R.mejor.a, cls(R.mejor.v)) : "");
 
-  $("pPlazos").textContent = !n ? "Sin casos todavía." : (n > 1 ? "Cómo iban esas " + n + " veces" : "Cómo iba esa única vez") + " a medida que pasaba el año." + (pocos ? " Son pocos casos: sirve de referencia, no de regla." : "");
+  $("pPlazos").textContent = !n ? "Sin casos todavía." : (n > 1 ? "Cómo iban esas " + n + " veces" : "Cómo iba esa única vez") + " a medida que pasaba el tiempo, hasta 5 años después. Ganancia acumulada desde el día de la caída, no anual. A más plazo entran menos casos porque las caídas recientes todavía no lo cumplen." + (pocos ? " Son pocos casos: sirve de referencia, no de regla." : "");
   $("plazos").innerHTML = !n ? "" : [[10, "1 mes"], [30, "3 meses"], [60, "6 meses"], [90, "9 meses"], [120, "1 año"]].map(([g, tx]) => {
     const q = R.q[g];
     return `<tr class="${g === G ? "fin" : ""}"><td>${tx}</td><td>${q.arriba} de ${n}</td><td class="${cls(q.min)}">${pct(q.min)}</td><td class="t">${pct(q.med)}</td><td class="${cls(q.max)}">${pct(q.max)}</td></tr>`;
-  }).join("");
+  }).join("") + R.largo.filter(l => l.n).map(l =>
+    `<tr><td>${l.m % 12 ? (l.m / 12).toFixed(1) : l.m / 12} años</td><td>${l.arriba} de ${l.n}</td><td class="${cls(l.min)}">${pct(l.min)}</td><td class="t">${pct(l.med)}</td><td class="${cls(l.max)}">${pct(l.max)}</td></tr>`).join("");
 
   $("frase").innerHTML = n < 2 ? "" : `De las <b>${n} veces</b> que el Nasdaq 100 cayó ${X}% desde su máximo, un año después iba arriba en <b>${R.arriba}</b>. Lo típico fue <b class="m">${pct(R.med)}</b>` +
     (n > 2 ? `, y la mitad central de los casos terminó entre ${pct(R.q[G].p25)} y ${pct(R.q[G].p75)}` : "") + `. La peor fue la de ${R.peor.a} (${pct(R.peor.v)}) y la mejor la de ${R.mejor.a} (${pct(R.mejor.v)}).`;
