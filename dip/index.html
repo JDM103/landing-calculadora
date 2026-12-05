@@ -119,7 +119,7 @@
   .frase b{ color:var(--crema); font-weight:600; } .frase b.m{ color:var(--menta); }
   .frase:empty{ display:none; }
   .eps{ margin-top:10px; }
-  .fila{ display:grid; grid-template-columns:92px minmax(0,1fr) 54px; gap:10px; align-items:center; padding:6px 6px; border-radius:9px; font-size:13.5px; color:var(--gris); cursor:default; }
+  .fila{ display:grid; grid-template-columns:104px minmax(0,1fr) 54px; gap:10px; align-items:center; padding:6px 6px; border-radius:9px; font-size:13.5px; color:var(--gris); cursor:default; }
   .fila:hover, .fila.sel{ background:rgba(255,255,255,.05); color:var(--crema); }
   .fila .v{ text-align:right; font-weight:700; }
   .barra{ position:relative; height:10px; }
@@ -155,12 +155,12 @@
 
   <div class="card ctl">
     <div>
-      <div class="lbl">Caída desde el máximo</div>
+      <div class="lbl" id="lblX">Caída desde el máximo</div>
       <output id="vX">−15%</output>
     </div>
     <div>
-      <input type="range" id="X" min="5" max="50" step="1" value="15" aria-label="Porcentaje de caída desde el máximo">
-      <div class="escala"><span>−5%</span><span>−20%</span><span>−35%</span><span>−50%</span></div>
+      <input type="range" id="X" min="0" max="50" step="1" value="15" aria-label="Porcentaje de caída desde el máximo">
+      <div class="escala"><span>Máximo</span><span>−10%</span><span>−20%</span><span>−30%</span><span>−40%</span><span>−50%</span></div>
     </div>
     <div class="chips" id="chips"></div>
   </div>
@@ -193,7 +193,7 @@
       <p class="frase" id="frase"></p>
     </div>
     <div class="card tab">
-      <h2>Cada una de esas veces</h2>
+      <h2 id="tEps">Cada una de esas veces</h2>
       <p id="pEps"></p>
       <div class="eps" id="eps"></div>
     </div>
@@ -203,7 +203,6 @@
     <p class="nota" id="nota"></p>
     <div class="acc">
       <button id="copiar">Copiar enlace con este porcentaje</button>
-      <a href="/dip/estudio/">Estudio: comprar la caída con Atalaya</a>
     </div>
   </div>
 </div>
@@ -220,7 +219,7 @@ const $ = id => document.getElementById(id);
 const S = { d: NDX.d.slice(), c: NDX.c.slice(), vivo: null };
 let X = 15, HOY = 15, R = null, GEO = null;
 
-const pct = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v)) + "%";
+const pct = v => { const k = Math.round(v); return (k > 0 ? "+" : k < 0 ? "−" : "") + Math.abs(k) + "%"; };
 const cls = v => v > 0 ? "sube" : "baja";
 const fecha = dia => { const f = new Date(dia * 864e5); return f.getUTCDate() + " " + MESES[f.getUTCMonth()] + " " + f.getUTCFullYear(); };
 const veces = n => n === 1 ? "1 vez" : n + " veces";
@@ -247,6 +246,7 @@ function calcular(x){
       while (k + 1 < N && d[k + 1] <= dia) k++;
       vs.push((c[k] / c[i] - 1) * 100);
     }
+    if (!completo) vs[vs.length - 1] = (c[N - 1] / c[i] - 1) * 100;   /* la que va en curso termina en el precio de hoy, no en el último paso de la malla */
     return { dia: d[i], a: f.getUTCFullYear() - 1, completo, vs, v: vs[vs.length - 1], esta: !completo && !armado && n === ev.length - 1 };
   });
   const ok = lista.filter(e => e.completo), n = ok.length, q = [];
@@ -288,12 +288,13 @@ function dibujar(){
   for (let v = lo; v <= hi; v += paso)
     s += `<line x1="${x0}" x2="${x1}" y1="${py(v)}" y2="${py(v)}" stroke="${v === 0 ? "#5d6675" : "#232a35"}" stroke-width="1" ${v === 0 ? 'stroke-dasharray="4 5"' : ""}/>
           <text x="${x0 - 10}" y="${py(v) + 4}" text-anchor="end" font-size="${fs}" fill="#7F8896">${v === 0 ? "0%" : pct(v)}</text>`;
-  [[0, "Día del −" + R.x + "%", "start"], [30, "3 meses", "middle"], [60, "6 meses", "middle"], [90, "9 meses", "middle"], [120, "1 año", "end"]].forEach(([g, tx, a]) => {
+  [[0, R.x ? "Día del −" + R.x + "%" : "Día del máximo", "start"], [30, "3 meses", "middle"], [60, "6 meses", "middle"], [90, "9 meses", "middle"], [120, "1 año", "end"]].forEach(([g, tx, a]) => {
     if (g % 60 && g) s += `<line x1="${px(g)}" x2="${px(g)}" y1="${yt}" y2="${yb}" stroke="#1b212a" stroke-width="1"/>`;
     if (ancho || g % 60 === 0) s += `<text x="${px(g)}" y="${H - 10}" text-anchor="${a}" font-size="${fs}" fill="#7F8896">${tx}</text>`;
   });
   if (n > 2) s += `<path d="${camino(R.q.map(q => q.p75))}${R.q.map((q, g) => "L" + px(G - g).toFixed(1) + " " + py(R.q[G - g].p25).toFixed(1)).join("")}Z" fill="url(#gb)"/>`;
-  R.lista.forEach((e, i) => { if (e.completo) s += `<path class="ep" data-i="${i}" d="${camino(e.vs)}" stroke="${e.v > 0 ? "#8B9BFF" : "#FF6B5E"}" stroke-width="${e.v > 0 ? 1.4 : 1.8}" opacity="${e.v > 0 ? .42 : .85}"/>`; });
+  const salto = Math.ceil(n / 140);   /* con cientos de casos (máximos históricos) se dibuja una muestra pareja; los números usan todos */
+  R.lista.forEach((e, i) => { if (e.completo && (i % salto === 0 || e === R.peor || e === R.mejor)) s += `<path class="ep" data-i="${i}" d="${camino(e.vs)}" stroke="${e.v > 0 ? "#8B9BFF" : "#FF6B5E"}" stroke-width="${e.v > 0 ? 1.4 : 1.8}" opacity="${salto > 1 ? (e.v > 0 ? .18 : .3) : e.v > 0 ? .42 : .85}"/>`; });
   if (n > 1) s += `<path d="${camino(R.q.map(q => q.med))}" fill="none" stroke="#0d0f14" stroke-width="7" stroke-linejoin="round" opacity=".55"/><path d="${camino(R.q.map(q => q.med))}" fill="none" stroke="#63FCAF" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>`;
   if (R.esta) {
     const e = R.esta, g = e.vs.length - 1, der = px(g) < x0 + 90;
@@ -326,8 +327,8 @@ function mover(ev){
   $("cursor").setAttribute("opacity", 1);
   $("cl").setAttribute("x1", GEO.px(g)); $("cl").setAttribute("x2", GEO.px(g));
   $("cc").setAttribute("cx", GEO.px(g)); $("cc").setAttribute("cy", GEO.py(q.med));
-  const m = g / 10, cuando = g === 0 ? "El día de la caída" : g === G ? "Un año después" : m < 1 ? "A los " + Math.round(m * 30.4) + " días" : "A los " + (m % 1 ? m.toFixed(1) : m) + (m === 1 ? " mes" : " meses");
-  const esta = R.esta && R.esta.vs[g] !== undefined ? `<div><span>La de ahora</span><b>${pct(R.esta.vs[g])}</b></div>` : "";
+  const m = g / 10, cuando = g === 0 ? (R.x ? "El día de la caída" : "El día del máximo") : g === G ? "Un año después" : m < 1 ? "A los " + Math.round(m * 30.4) + " días" : "A los " + (m % 1 ? m.toFixed(1) : m) + (m === 1 ? " mes" : " meses");
+  const esta = R.esta && R.esta.vs[g] !== undefined ? `<div><span>${R.x ? "La de ahora" : "Desde el último"}</span><b>${pct(R.esta.vs[g])}</b></div>` : "";
   $("tip").innerHTML = `<h4>${cuando}</h4><div class="m"><span>Lo típico</span><b>${pct(q.med)}</b></div>` +
     (n > 2 ? `<div><span>Mitad central</span><b>${pct(q.p25)} a ${pct(q.p75)}</b></div>` : "") +
     (n > 1 ? `<div><span>Mejor</span><b>${pct(q.max)}</b></div><div><span>Peor</span><b>${pct(q.min)}</b></div><div><span>Iban arriba</span><b>${q.arriba} de ${n}</b></div>` : "") + esta;
@@ -345,65 +346,72 @@ function foco(i){
 /* ---------- cifras y tablas */
 function chips(){
   const base = [10, 15, 20, 25, 30].filter(v => v !== HOY);
-  $("chips").innerHTML = `<button data-x="${HOY}">Hoy · −${HOY}%</button>` + base.map(v => `<button data-x="${v}">−${v}%</button>`).join("");
+  $("chips").innerHTML = (HOY ? `<button data-x="${HOY}">Hoy · −${HOY}%</button><button data-x="0">Máximo</button>` : `<button data-x="0">Hoy · máximo</button>`) + base.map(v => `<button data-x="${v}">−${v}%</button>`).join("");
 }
 function render(){
   R = calcular(X);
   const n = R.n, pocos = n > 1 && n < 6;
-  $("X").value = X; $("X").style.setProperty("--p", (X - 5) / 45 * 100 + "%"); $("vX").textContent = "−" + X + "%";
+  $("X").value = X; $("X").style.setProperty("--p", X / 50 * 100 + "%"); $("vX").textContent = X ? "−" + X + "%" : "0%";
+  $("lblX").textContent = X ? "Caída desde el máximo" : "En máximo histórico";
   document.querySelectorAll("#chips button").forEach(b => b.classList.toggle("on", +b.dataset.x === X));
   $("leyEsta").style.display = R.esta ? "" : "none";
-  $("gT").textContent = n ? "El año siguiente a cada caída de " + X + "%" : "Caídas de " + X + "%";
+  const ath = X === 0, de = e => (ath ? "en " : "la de ") + e.a;
+  $("gT").textContent = ath ? "El año siguiente a cada máximo histórico" : n ? "El año siguiente a cada caída de " + X + "%" : "Caídas de " + X + "%";
+  $("leyEsta").lastChild.textContent = ath ? "Desde el último máximo" : "La de ahora";
   const k = (lbl, b, sub, extra = "") => `<div class="card kpi ${extra}"><div class="lbl">${lbl}</div><b>${b}</b><span>${sub}</span></div>`;
   $("kpis").innerHTML = !n
     ? k("Veces que pasó", "0", "con el año siguiente completo") + k("Lo típico", "—", "todavía no hay casos para medir", "med")
-    : k("Veces que pasó", n, R.esta ? "antes de esta, desde 1985" : "desde 1985")
-    + k("Iba arriba al año", n > 1 ? R.arriba + " de " + n : (R.arriba ? "Sí" : "No"), n > 1 ? Math.round(R.arriba / n * 100) + "% de las veces" : "la única vez")
-    + (n > 1 ? k("Peor caso", pct(R.peor.v), "la de " + R.peor.a, cls(R.peor.v)) : "")
+    : k(ath ? "Días en máximo" : "Veces que pasó", n.toLocaleString("en-US"), ath ? "cierres en máximo histórico desde 1985" : R.esta ? "antes de esta, desde 1985" : "desde 1985")
+    + k("Iba arriba al año", n > 99 ? Math.round(R.arriba / n * 100) + "%" : n > 1 ? R.arriba + " de " + n : (R.arriba ? "Sí" : "No"), n > 99 ? R.arriba.toLocaleString("en-US") + " de " + n.toLocaleString("en-US") : n > 1 ? Math.round(R.arriba / n * 100) + "% de las veces" : "la única vez")
+    + (n > 1 ? k("Peor caso", pct(R.peor.v), de(R.peor), cls(R.peor.v)) : "")
     + k("Lo típico, un año después", pct(R.med), n > 1 ? "mediana: la mitad terminó mejor y la mitad peor" : "un solo caso, es una anécdota", "med")
-    + (n > 1 ? k("Mejor caso", pct(R.mejor.v), "la de " + R.mejor.a, cls(R.mejor.v)) : "");
+    + (n > 1 ? k("Mejor caso", pct(R.mejor.v), de(R.mejor), cls(R.mejor.v)) : "");
 
-  $("pPlazos").textContent = !n ? "Sin casos todavía." : (n > 1 ? "Cómo iban esas " + n + " veces" : "Cómo iba esa única vez") + " a medida que pasaba el tiempo, hasta 5 años después. Ganancia acumulada desde el día de la caída, no anual. A más plazo entran menos casos porque las caídas recientes todavía no lo cumplen." + (pocos ? " Son pocos casos: sirve de referencia, no de regla." : "");
+  $("pPlazos").textContent = !n ? "Sin casos todavía." : (ath ? "Cómo iba el índice después de cada cierre en máximo" : n > 1 ? "Cómo iban esas " + n + " veces" : "Cómo iba esa única vez") + " a medida que pasaba el tiempo, hasta 5 años después. Ganancia acumulada desde ese día, no anual. A más plazo entran menos casos porque los más recientes todavía no lo cumplen." + (pocos ? " Son pocos casos: sirve de referencia, no de regla." : "");
   $("plazos").innerHTML = !n ? "" : [[10, "1 mes"], [30, "3 meses"], [60, "6 meses"], [90, "9 meses"], [120, "1 año"]].map(([g, tx]) => {
     const q = R.q[g];
     return `<tr class="${g === G ? "fin" : ""}"><td>${tx}</td><td>${q.arriba} de ${n}</td><td class="${cls(q.min)}">${pct(q.min)}</td><td class="t">${pct(q.med)}</td><td class="${cls(q.max)}">${pct(q.max)}</td></tr>`;
   }).join("") + R.largo.filter(l => l.n).map(l =>
     `<tr><td>${l.m % 12 ? (l.m / 12).toFixed(1) : l.m / 12} años</td><td>${l.arriba} de ${l.n}</td><td class="${cls(l.min)}">${pct(l.min)}</td><td class="t">${pct(l.med)}</td><td class="${cls(l.max)}">${pct(l.max)}</td></tr>`).join("");
 
-  $("frase").innerHTML = n < 2 ? "" : `De las <b>${n} veces</b> que el Nasdaq 100 cayó ${X}% desde su máximo, un año después iba arriba en <b>${R.arriba}</b>. Lo típico fue <b class="m">${pct(R.med)}</b>` +
-    (n > 2 ? `, y la mitad central de los casos terminó entre ${pct(R.q[G].p25)} y ${pct(R.q[G].p75)}` : "") + `. La peor fue la de ${R.peor.a} (${pct(R.peor.v)}) y la mejor la de ${R.mejor.a} (${pct(R.mejor.v)}).`;
+  $("frase").innerHTML = n < 2 ? "" : (ath ? `De los <b>${n.toLocaleString("en-US")} días</b> que el Nasdaq 100 cerró en máximo histórico, un año después iba arriba en <b>${R.arriba.toLocaleString("en-US")}</b> (${Math.round(R.arriba / n * 100)}%). `
+          : `De las <b>${n} veces</b> que el Nasdaq 100 cayó ${X}% desde su máximo, un año después iba arriba en <b>${R.arriba}</b>. `) + `Lo típico fue <b class="m">${pct(R.med)}</b>` +
+    (n > 2 ? `, y la mitad central de los casos terminó entre ${pct(R.q[G].p25)} y ${pct(R.q[G].p75)}` : "") + (ath ? `. El peor fue en ${R.peor.a} (${pct(R.peor.v)}) y el mejor en ${R.mejor.a} (${pct(R.mejor.v)}).` : `. La peor fue la de ${R.peor.a} (${pct(R.peor.v)}) y la mejor la de ${R.mejor.a} (${pct(R.mejor.v)}).`);
 
-  /* cada caída, de mejor a peor, con la raya de la mediana */
-  const ord = R.lista.map((e, i) => ({ e, i })).filter(o => o.e.completo).sort((a, b) => b.e.v - a.e.v);
+  $("tEps").textContent = ath ? "Año por año" : "Cada una de esas veces";
+  /* cada caída, de mejor a peor, con la raya de la mediana; en máximos son cientos de días y se agrupan por año */
+  const porAnio = {}; if (ath) R.ok.forEach(e => (porAnio[e.a] = porAnio[e.a] || []).push(e.v));
+  const ord = ath ? Object.keys(porAnio).map(a => { const o = porAnio[a].sort((x, y) => x - y); return { e: { v: cuantil(o, .5), a, dias: o.length }, i: -1 }; })
+                  : R.lista.map((e, i) => ({ e, i })).filter(o => o.e.completo).sort((a, b) => b.e.v - a.e.v);
   const pos = Math.max(0, ...ord.map(o => o.e.v)), neg = Math.max(0, ...ord.map(o => -o.e.v)), tot = pos + neg || 1, z = neg / tot * 100;
-  let h = "", raya = n < 2;
+  let h = "", raya = n < 2 || ath;
   ord.forEach(o => {
-    const v = o.e.v, esMed = n > 1 && n % 2 === 1 && v === R.med;
+    const v = o.e.v, esMed = !ath && n > 1 && n % 2 === 1 && v === R.med;
     if (!raya && !esMed && v < R.med) { h += `<div class="corte">Mediana ${pct(R.med)}</div>`; raya = true; }
     if (esMed) raya = true;
     const w = Math.abs(v) / tot * 100;
-    h += `<div class="fila${esMed ? " es-med" : ""}" data-i="${o.i}"><span>${fecha(o.e.dia)}</span><span class="barra" style="--z:${z}%"><i style="left:${v > 0 ? z : z - w}%;width:${w}%;background:${esMed ? "var(--menta)" : v > 0 ? "var(--peri)" : "var(--rojo)"}"></i></span><span class="v ${esMed ? "" : cls(v)}">${pct(v)}</span></div>`;
+    h += `<div class="fila${esMed ? " es-med" : ""}" data-i="${o.i}"><span>${ath ? o.e.a + " · " + o.e.dias + (o.e.dias === 1 ? " día" : " días") : fecha(o.e.dia)}</span><span class="barra" style="--z:${z}%"><i style="left:${v > 0 ? z : z - w}%;width:${w}%;background:${esMed ? "var(--menta)" : v > 0 ? "var(--peri)" : "var(--rojo)"}"></i></span><span class="v ${esMed ? "" : cls(v)}">${pct(v)}</span></div>`;
   });
-  R.lista.forEach(e => { if (!e.completo) h += `<div class="fila curso"><span>${fecha(e.dia)}</span><span>${e.esta ? "la de ahora, en curso" : "sin el año completo"}</span><span class="v">${pct(e.v)}</span></div>`; });
+  R.lista.forEach(e => { if (!e.completo && (!ath || e.esta)) h += `<div class="fila curso"><span>${fecha(e.dia)}</span><span>${e.esta ? (ath ? "último máximo, en curso" : "la de ahora, en curso") : "sin el año completo"}</span><span class="v">${pct(e.v)}</span></div>`; });
   $("eps").innerHTML = h || '<div class="fila curso"><span></span><span>Sin casos</span><span></span></div>';
-  $("pEps").textContent = n ? "El día que cruzó el −" + X + "% y cuánto había ganado o perdido un año después." + (innerWidth >= 900 ? " Pasá el mouse por una para verla en el gráfico." : "") : "";
+  $("pEps").textContent = ath ? "Cuántos días cerró en máximo cada año y lo típico que había ganado o perdido un año después de esos días." : n ? "El día que cruzó el −" + X + "% y cuánto había ganado o perdido un año después." + (innerWidth >= 900 ? " Pasá el mouse por una para verla en el gráfico." : "") : "";
   dibujar();
   try { history.replaceState(null, "", X === HOY ? location.pathname : "?c=" + X); } catch (e) {}
 }
 function pintarHoy(){
   const e = estado(), dd = Math.abs(e.dd);
   $("hoy").innerHTML = dd < 0.05
-    ? "El Nasdaq 100 está <b>en su máximo histórico</b>. Movés la barra y ves qué pasó después de cada caída de ese tamaño."
+    ? "El Nasdaq 100 está <b>en su máximo histórico</b>. Esto es lo que hizo durante el año siguiente cada vez que cerró en máximo. Movés la barra y ves qué pasó después de cada caída."
     : `Hoy el Nasdaq 100 está <b>${dd.toFixed(1)}% abajo</b> de su máximo del ${fecha(e.pico)}. Esto es lo que hizo durante el año siguiente cada vez que cayó así desde 1985.`;
   $("dato").textContent = S.vivo ? "Último precio: " + new Date(S.vivo * 1000).toLocaleString("es-CR", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Datos al cierre del " + fecha(e.ult);
-  $("nota").innerHTML = "Nasdaq 100 (índice, solo precio, sin dividendos), cierres diarios desde octubre de 1985 hasta el " + fecha(e.ult) +
-    ". Una caída cuenta el primer día que el índice cierra a ese porcentaje o más abajo de su máximo histórico, y no vuelve a contar hasta que haya un máximo nuevo. " +
+  $("nota").innerHTML = "Nasdaq 100 (el índice, que existe desde enero de 1985; el fondo QQQ que lo sigue nació en 1999). Solo precio, sin dividendos, cierres diarios desde octubre de 1985 hasta el " + fecha(e.ult) +
+    ". En máximo histórico cuenta cada día que el índice cerró en un máximo nuevo. Una caída cuenta el primer día que el índice cierra a ese porcentaje o más abajo de su máximo histórico, y no vuelve a contar hasta que haya un máximo nuevo. " +
     "El resultado es el cierre un año después de ese día. Las caídas con menos de un año no entran en los números. La banda verde es el rango donde cayó la mitad central de los casos (del percentil 25 al 75). Lo que pasó antes no garantiza lo que viene.";
-  return Math.max(5, Math.min(50, Math.floor(dd)));
+  return Math.min(50, Math.floor(dd));
 }
 
-const pedido = +new URLSearchParams(location.search).get("c");
-let fijo = pedido >= 5 && pedido <= 50;
+const qs = new URLSearchParams(location.search), pedido = +qs.get("c");
+let fijo = qs.has("c") && pedido >= 0 && pedido <= 50;
 $("X").addEventListener("input", e => { fijo = true; X = +e.target.value; render(); });
 $("chips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { fijo = true; X = +b.dataset.x; render(); } });
 $("svg").addEventListener("pointermove", mover); $("svg").addEventListener("pointerdown", mover); $("svg").addEventListener("pointerleave", soltar);
