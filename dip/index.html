@@ -276,15 +276,24 @@ let A = "qqq";
 /* arma la serie del activo elegido: el índice tal cual, o apalancado día a día desde que hay tasa del Tesoro (1954) */
 function construir(){
   const a = ACTIVOS[A], b = DIP[a.idx], L = a.L;
-  /* S.c = el activo (para los resultados); S.p = el índice en esos mismos días (para medir la caída); S.pk0 = máximo del índice antes del arranque */
-  if (L === 1) { S.d = b.d; S.c = b.c; S.p = b.c; S.pk0 = 0; }
+  /* con dividendos (S&P 500): al retorno de precio de cada día se le suma el dividendo anual de ese mes, repartido por días calendario */
+  let t = b.c;
+  if (b.dv) {
+    t = [b.c[0]];
+    for (let i = 1, k = 0; i < b.c.length; i++) {
+      while (k + 1 < b.dv.d.length && b.dv.d[k + 1] <= b.d[i]) k++;
+      t.push(t[i - 1] * (b.c[i] + b.dv.v[k] * (b.d[i] - b.d[i - 1]) / 365.25) / b.c[i - 1]);
+    }
+  }
+  /* S.c = el activo (para los resultados); S.p = el índice de precio en esos mismos días (para medir la caída); S.pk0 = máximo del índice antes del arranque */
+  if (L === 1) { S.d = b.d; S.c = t; S.p = b.c; S.pk0 = 0; }
   else {
     const i0 = b.rf.findIndex(v => v !== null), c = [100];
-    for (let i = i0 + 1; i < b.c.length; i++) c.push(c[c.length - 1] * (1 + L * (b.c[i] / b.c[i - 1] - 1) - (L - 1) * (b.rf[i] / 100 + 0.006) / 252 - 0.0095 / 252));
+    for (let i = i0 + 1; i < b.c.length; i++) c.push(c[c.length - 1] * (1 + L * (t[i] / t[i - 1] - 1) - (L - 1) * (b.rf[i] / 100 + 0.006) / 252 - 0.0095 / 252));
     S.d = b.d.slice(i0); S.c = c; S.p = b.c.slice(i0); S.pk0 = Math.max(0, ...b.c.slice(0, i0));
   }
   S.vivo = VIVO[a.idx] || null; S.a0 = new Date(S.d[0] * 864e5).getUTCFullYear(); S.max = 50;
-  S.nom = a.nom; S.nomH = a.nom.replace("&", "&amp;"); S.L = L; S.ind = a.idx === "ndx" ? "Nasdaq 100" : "S&amp;P 500";
+  S.nom = a.nom; S.nomH = a.nom.replace("&", "&amp;"); S.L = L; S.div = !!b.dv; S.ind = a.idx === "ndx" ? "Nasdaq 100" : "S&amp;P 500";
 }
 let X = 15, HOY = 15, R = null, GEO = null;
 
@@ -406,7 +415,7 @@ function hMover(ev){
   $("hcur").setAttribute("opacity", 1); $("hl").setAttribute("x1", HG.px(d[a])); $("hl").setAttribute("x2", HG.px(d[a]));
   $("hc").setAttribute("cx", HG.px(d[a])); $("hc").setAttribute("cy", HG.py(c[a]));
   const tip = $("htip"), gr = $("hgraf").getBoundingClientRect();
-  tip.innerHTML = `<h4>${fecha(d[a])}</h4><div><span>${S.L === 1 ? "Índice" : "Nivel (base 100)"}</span><b>${(c[a] < 100 ? +c[a].toFixed(2) : Math.round(c[a])).toLocaleString("en-US")}</b></div>` +
+  tip.innerHTML = `<h4>${fecha(d[a])}</h4><div><span>${S.L > 1 ? "Nivel (base 100)" : S.div ? "Con dividendos" : "Índice"}</span><b>${(c[a] < 100 ? +c[a].toFixed(2) : Math.round(c[a])).toLocaleString("en-US")}</b></div>` +
     `<div><span>Desde su máximo</span><b>${dd > -0.05 ? "en máximo" : pct(dd)}</b></div>` +
     (an > 1 ? `<div class="m"><span>Compuesto desde ${S.a0}</span><b>${((Math.pow(c[a] / c[0], 1 / an) - 1) * 100).toFixed(1)}%</b></div>` : "");
   const tx = r.left - gr.left + HG.px(d[a]) * r.width / HG.W, tw = tip.offsetWidth;
@@ -418,7 +427,7 @@ function pintarHistoria(){
   const u = B.q[G], k = (lbl, b, sub, extra = "") => `<div class="card kpi ${extra}"><div class="lbl">${lbl}</div><b>${b}</b><span>${sub}</span></div>`;
   $("hCagr").textContent = B.cagr.toFixed(1) + "%"; $("hNom").textContent = "El " + S.nom + " completo";
   $("hT").textContent = S.nom + " desde " + S.a0; $("hLeyI").textContent = S.nom;
-  $("hBaj").innerHTML = (ACTIVOS[A].idx === "spx" ? "Solo precio, sin dividendos (en el S&amp;P 500 pesan bastante). " : "") + "Esto es comprar y no tocar, sin esperar ninguna caída. En " + Math.round(B.anios) + " años " + (S.L === 1 ? "el índice" : "el " + S.nomH) + " se multiplicó por " + Math.round(B.mult).toLocaleString("en-US") + ", y eso equivale a crecer " + B.cagr.toFixed(1) + "% cada año, compuesto.";
+  $("hBaj").innerHTML = (S.div ? "Incluye dividendos reinvertidos. " : "") + "Esto es comprar y no tocar, sin esperar ninguna caída. En " + Math.round(B.anios) + " años " + (S.L === 1 ? "el índice" : "el " + S.nomH) + " se multiplicó por " + Math.round(B.mult).toLocaleString("en-US") + ", y eso equivale a crecer " + B.cagr.toFixed(1) + "% cada año, compuesto.";
   $("hk").innerHTML = k("Retorno anual compuesto (CAGR)", B.cagr.toFixed(1) + "%", "el ritmo al que creció de verdad, con los años malos adentro", "med")
     + k("Año típico", pct(u.med), "mediana de comprar cualquier día y ver un año después")
     + k("Promedio de un año", pct(B.prom), "promedio simple de esas mismas ventanas")
@@ -570,10 +579,9 @@ function pintarHoy(){
     : `Hoy el ${S.ind} está <b>${dd.toFixed(1)}% abajo</b> de su máximo del ${fecha(e.pico)}. Esto es lo que hizo ${S.L > 1 ? "el <b>" + S.nomH + "</b> " : ""}durante el año siguiente cada vez que ${S.L > 1 ? "el índice " : ""}cayó así desde ${S.a0}.`;
   $("dato").textContent = S.vivo ? "Último precio: " + new Date(S.vivo * 1000).toLocaleString("es-CR", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Datos al cierre del " + fecha(e.ult);
   const a = ACTIVOS[A], ind = a.idx === "ndx" ? "Nasdaq 100" : "S&amp;P 500";
-  $("nota").innerHTML = "<b>" + a.tk + "</b> es el fondo con el que hoy se compra el " + S.nomH + "; existe desde " + a.nace + ". Para tener toda la historia, aquí se reconstruye desde el índice " + ind +
-    " (solo precio, sin dividendos, cierres diarios), del " + fecha(S.d[0]) + " al " + fecha(e.ult) + ". " +
+  $("nota").innerHTML = "<b>" + a.tk + "</b> es el fondo con el que hoy se compra el " + S.nomH + "; existe desde " + a.nace + ". Para tener toda la historia, aquí se reconstruye desde el índice " + ind + (S.div ? " (cierres diarios, con dividendos reinvertidos según la serie mensual de Robert Shiller), del " : " (solo precio, sin dividendos, cierres diarios), del ") + fecha(S.d[0]) + " al " + fecha(e.ult) + ". " +
     (a.L > 1 ? "A " + a.L + "x: " + a.L + " veces lo que hizo el índice cada día, menos el costo de financiar el apalancamiento (letras del Tesoro a 3 meses + 0.6% anual) y 0.95% anual de gastos del fondo; arranca en " + S.a0 + (a.idx === "spx" ? ", desde cuando hay tasa diaria del Tesoro" : "") + ". Es una simulación: el fondo real puede desviarse. La caída se mide siempre en el índice; el resultado, en el " + S.nomH + ". " : "") +
-    (a.idx === "spx" ? "Ojo con el S&amp;P 500: los dividendos no están, y en este índice han sido una parte grande del retorno de largo plazo, así que el compuesto real con dividendos reinvertidos es más alto que el de esta página. " : "") +
+    (S.div ? "La caída de hoy y de cada episodio se mide en el índice de precio, el que sale en las noticias. " : "") +
     "En máximo histórico cuenta cada día que el índice cerró en un máximo nuevo. Una caída cuenta el primer día que el índice cierra a ese porcentaje o más abajo de su máximo histórico, y no vuelve a contar hasta que haya un máximo nuevo. " +
     "El resultado es el cierre un año después de ese día. Las caídas con menos de un año no entran en los números. La banda verde es el rango donde cayó la mitad central de los casos (del percentil 25 al 75). La columna y la línea de cualquier día son lo típico de comprar en cada uno de los días de la historia, sin escoger. El compuesto (CAGR) va del primer cierre al último. Lo que pasó antes no garantiza lo que viene.";
   return Math.min(S.max, Math.floor(dd));
