@@ -505,6 +505,22 @@ var PRIV = sessionStorage.getItem("r_priv")==="1";   // modo privacidad: oculta 
 var ESCENARIO="normal";
 
 /* ================= derivados del plan ================= */
+// Reparto en % del capital de HOY (misma función que /panel; cambiar las dos juntas). Por
+// montos: el cash pedido queda FIJO en dólares y lo demás de la cuenta se reparte entre las
+// otras piezas según el peso de sus montos.
+function distEfectiva(m, eq){
+  var d=(m.distribucion&&m.distribucion.length)? m.distribucion : [{tipo:"fpf",pct:100}];
+  if(m.distribucion_modo!=="monto" || !(eq>0)) return d;
+  function esCash(f){ return f.tipo!=="fpf" && f.sym==="CASH"; }
+  var cashPedido=0, otros=0;
+  d.forEach(function(f){ var mo=+f.monto||0; if(esCash(f)) cashPedido+=mo; else otros+=mo; });
+  var cashFijo=Math.min(cashPedido, eq), restoEq=eq-cashFijo;
+  return d.map(function(f){
+    var mo=+f.monto||0;
+    var usd= esCash(f)? (cashPedido>0? mo/cashPedido*cashFijo : 0) : (otros>0? mo/otros*restoEq : 0);
+    return { tipo:f.tipo, sym:f.sym, pct: usd/eq*100 };
+  });
+}
 function derivar(d){
   var m=d.meta||{}, plan=m.plan||{f1:"TQQQ",f2:"SPY",f3:"—",p1:70,p2:100,ff:70,timing:true};
   var snaps=d.snapshots||[];
@@ -533,13 +549,32 @@ function derivar(d){
   b.f3+=sjcExt;
   // mezcla objetivo con el candado de la Fase 3 (misma lógica de /mi-plan;
   // ojo: fw recibe el avance como fracción y los umbrales en %)
+  // El reparto del cliente manda primero: el cash y los ETFs que fijó quedan aparte, y la
+  // gradiente del plan reparte SOLO la parte que le dio al Freedom Point Plan (más el piso
+  // externo). Sin reparto, el plan es el 100% de la cuenta, igual que siempre.
   var w=fw(pico, plan.p1||70, plan.p2||100, plan.ff||70);
-  var total=totalPat;
-  var tgt3=Math.max(b.f3, w[2]*total);
+  var cashTgt=0, fpfPct=0, sumPct=0, directo={};
+  distEfectiva(m, equity).forEach(function(f){ var pc=+f.pct||0; sumPct+=pc;
+    if(f.tipo==="fpf") fpfPct+=pc;
+    else if(f.sym==="CASH") cashTgt+=pc/100*equity;
+    else directo[f.sym]=(directo[f.sym]||0)+pc/100*equity;
+  });
+  cashTgt+=Math.max(0,100-sumPct)/100*equity;     // lo no asignado queda en efectivo
+  var total=fpfPct/100*equity+sjcExt;             // lo que reparte la gradiente
+  var tgt3=Math.min(total, Math.max(b.f3, w[2]*total));
   var resto=Math.max(0,total-tgt3), w12=w[0]+w[1];
   var tgt1=w12>1e-9? resto*(w[0]/w12) : 0;
   var tgt2=resto-tgt1;
-  var umbral=Math.max(500, total*0.02);
+  // ETFs pedidos directo: si es una pieza del plan se suma a su fila; si no, lleva fila propia
+  var tgtDir=[], posV={};
+  pos.forEach(function(p2){ posV[p2.s]=(posV[p2.s]||0)+(+p2.v||0); });
+  Object.keys(directo).forEach(function(sy){
+    if(sy===plan.f1) tgt1+=directo[sy];
+    else if(sy===plan.f2) tgt2+=directo[sy];
+    else if(sy===plan.f3) tgt3+=directo[sy];
+    else tgtDir.push({ s:sy, hoy:posV[sy]||0, plan:directo[sy] });
+  });
+  var umbral=Math.max(500, totalPat*0.02);
 
   // aportes: el compromiso es ANUAL (2k/mes = 24k/año); el mensual viejo es el fallback
   var aporteAnual=+m.aporte_anual || (+m.aporte_pactado||0)*12;
@@ -553,7 +588,7 @@ function derivar(d){
 
   return { m:m, plan:plan, snap:snap, snaps:snaps, fp:fp, equity:equity, cash:cash,
     sjcExt:sjcExt, totalPat:totalPat,
-    phi:phi, pico:pico, b:b, tgt:{f1:tgt1,f2:tgt2,f3:tgt3}, umbral:umbral,
+    phi:phi, pico:pico, b:b, tgt:{f1:tgt1,f2:tgt2,f3:tgt3,cash:cashTgt,dir:tgtDir}, umbral:umbral,
     aporteAnual:aporteAnual, realAnio:realAnio, esperadoAnio:esperadoAnio, mesesRest:mesesRest,
     cuenta:(snap&&snap.cuenta)||{} };
 }
@@ -832,8 +867,14 @@ function render(){
 function mezclaTabla(x, sen){
   var fueraSen=x.plan.timing && sen && sen.estado==="fuera";
   var planE= fueraSen?
-    { f1:0, f2:0, f3:x.tgt.f3, cash:Math.max(0,x.totalPat-x.tgt.f3), otros:0 } :
-    { f1:x.tgt.f1, f2:x.tgt.f2, f3:x.tgt.f3, cash:0, otros:0 };
+    { f1:0, f2:0, f3:x.tgt.f3, cash:Math.max(0,x.totalPat-x.tgt.f3) } :
+    { f1:x.tgt.f1, f2:x.tgt.f2, f3:x.tgt.f3, cash:x.tgt.cash };
+  // posiciones que no son del plan ni las pidió directo en su reparto
+  var pedidos={}; x.tgt.dir.forEach(function(q){ pedidos[q.s]=1; });
+  var sueltasV=0, sueltasS=[];
+  ((x.snap&&x.snap.posiciones)||[]).forEach(function(p){
+    if(p.s===x.plan.f1||p.s===x.plan.f2||p.s===x.plan.f3||pedidos[p.s]) return;
+    sueltasV+=(+p.v||0); sueltasS.push(p.s); });
   function fila(color, nombre, hoyV, planV){
     var dif=planV-hoyV, ok=Math.abs(dif)<=x.umbral;
     return '<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+color+';margin-right:7px;vertical-align:middle"></i>'+nombre+'</td>'
@@ -846,8 +887,10 @@ function mezclaTabla(x, sen){
     fila("var(--f1)", esc(x.plan.f1)+' · motor', x.b.f1, planE.f1)
     +fila("var(--f2)", esc(x.plan.f2)+' · mercado', x.b.f2, planE.f2)
     +fila("var(--f3)", esc(x.plan.f3)+' · piso'+(x.sjcExt>0?' <span class="desc">incluye San José Capital ('+fmt(x.sjcExt)+' aparte)</span>':''), x.b.f3, planE.f3)
-    +fila("#5a6270", 'Efectivo'+(fueraSen?' <span class="desc">a resguardo por la señal</span>':''), x.cash, planE.cash)
-    +(x.b.otros>1? fila("var(--ambar)", 'Fuera del plan <span class="desc">'+esc(x.b.otrosSyms.join(", "))+'</span>', x.b.otros, 0):'');
+    +x.tgt.dir.map(function(q){ return fila("#7C8FF7", esc(q.s)+' <span class="desc">fijo por tu reparto</span>', q.hoy, fueraSen? 0 : q.plan); }).join("")
+    +fila("#5a6270", 'Efectivo'+(fueraSen?' <span class="desc">a resguardo por la señal</span>'
+        : x.tgt.cash>1?' <span class="desc">fijo por tu reparto</span>':''), x.cash, planE.cash)
+    +(sueltasV>1? fila("var(--ambar)", 'Fuera del plan <span class="desc">'+esc(sueltasS.join(", "))+'</span>', sueltasV, 0):'');
   return '<div class="tblwrap"><table><thead><tr><th>Pieza</th><th>Hoy tenés</th><th>Tu plan pide</th><th>Diferencia</th></tr></thead>'
     +'<tbody>'+filas+'</tbody></table></div>';
 }
