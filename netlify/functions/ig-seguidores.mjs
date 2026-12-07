@@ -12,6 +12,8 @@
  * Rutas:
  *   GET  /api/ig/datos                → { datos, marcas }
  *   PUT  /api/ig/datos                → guarda lo que manda el script
+ *   GET  /api/ig/pedido               → el último pedido de "más sugerencias": { estado, pedido_el, ... }
+ *   POST /api/ig/pedido               → { estado: "pendiente" } lo deja la página; "corriendo" | "listo" | "error" (+ nota) lo reporta el script
  *   POST /api/ig/marca                → { usuario, tipo: "escrito"|"seguido"|"cerrado"|"fuera", valor: true|false }
  *   GET  /api/ig/conversaciones?after → una página de chats: { usuarios: [{u, t}], after }
  *   GET  /api/ig/chats?after          → una página de chats con sus últimos 6 mensajes, para Seguimientos
@@ -45,6 +47,18 @@ export function aplicarMarca(marcas, { usuario, tipo, valor }, hoy) {
   m[tipo] = { ...m[tipo] };
   if (valor) m[tipo][u] = hoy; else delete m[tipo][u];
   return m;
+}
+
+/* Estado del pedido de "más sugerencias". La página solo puede dejarlo "pendiente" (y no pisa uno que ya está
+ * pendiente o corriendo, salvo que lleve más de 2 horas pegado); el script lo pasa a corriendo, listo o error. */
+export function aplicarPedido(antes, d, ahora) {
+  const t = ahora.toISOString(), estado = String((d && d.estado) || "");
+  if (estado === "pendiente") {
+    const vivo = ["pendiente", "corriendo"].includes(antes.estado) && ahora - new Date(antes.corriendo_el || antes.pedido_el || 0) < 2 * 36e5;
+    return vivo ? antes : { estado: "pendiente", pedido_el: t };
+  }
+  if (!["corriendo", "listo", "error"].includes(estado)) return null;
+  return { ...antes, estado, [estado + "_el"]: t, nota: String((d && d.nota) || "").slice(0, 200) };
 }
 
 /* Un chat de la API de Instagram → { u, t, mensajes: [{ yo, t, texto }] }, del más nuevo al más viejo.
@@ -82,6 +96,17 @@ export default async (req) => {
       if (!d || !Array.isArray(d.seguidores) || !Array.isArray(d.sugeridos)) return json(400, { error: "Faltan listas" });
       await store.setJSON("datos", d);
       return json(200, { ok: true, seguidores: d.seguidores.length, sugeridos: d.sugeridos.length });
+    }
+    // Pedido de "más sugerencias para seguir": la página lo deja anotado y la compu de Jose lo recoge
+    // (comando "pendiente" del script, que corre cada 5 minutos) porque Instagram solo se lee desde ahí.
+    if (ruta === "pedido" && req.method === "GET") return json(200, (await store.get("pedido", { type: "json" })) || {});
+    if (ruta === "pedido" && req.method === "POST") {
+      const d = await req.json().catch(() => ({}));
+      const antes = (await store.get("pedido", { type: "json" })) || {};
+      const p = aplicarPedido(antes, d, new Date());
+      if (!p) return json(400, { error: "Estado inválido" });
+      if (p !== antes) await store.setJSON("pedido", p);
+      return json(200, p);
     }
     if (ruta === "marca" && req.method === "POST") {
       const hoy = new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 10);   // día en Costa Rica

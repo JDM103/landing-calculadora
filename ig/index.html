@@ -656,6 +656,8 @@ function pintar() {
   } else {
     const faltan = porSeguir(true);
     const m = datos.medicion || {};
+    h += '<div class="b" style="margin:0 0 10px"><button id="pedir-mas">Buscar más sugerencias</button><span class="muted" id="pedido-estado"></span></div>';
+    setTimeout(verPedido, 0);
     h += '<p class="muted">Médicos sugeridos por seguir: <b>' + porSeguir().length + "</b> · seguidos: " + (m.seguidos || 0) +
          " · te siguen de vuelta: " + (m.vuelta || 0) + (m.seguidos ? " (" + Math.round(100 * m.vuelta / m.seguidos) + "%)" : "") + "</p>";
     const altas = faltan.filter((p) => p.alta), otras = faltan.filter((p) => !p.alta);
@@ -674,6 +676,40 @@ function pintar() {
     h += faltan.length ? "" : '<div class="aviso">No quedan sugeridos por seguir. Mañana la corrida trae más.</div>';
   }
   $("#vista").innerHTML = h;
+}
+
+/* ---------- Más sugerencias para seguir: se le pide a la compu, que es la única que lee Instagram ---------- */
+let pedido = null, relojPedido = null;
+const horaDe = (iso) => { const d = new Date(new Date(iso).getTime() - 6 * 36e5); return horaTxt(d.getUTCHours() + d.getUTCMinutes() / 60); };
+function textoPedido(p) {
+  if (!p || !p.estado) return "";
+  if (p.estado === "pendiente") return "Pedido a las " + horaDe(p.pedido_el) + ". La compu lo toma en unos 5 minutos, si está encendida y despierta.";
+  if (p.estado === "corriendo") return "La compu está leyendo Instagram desde las " + horaDe(p.corriendo_el) + ". Tarda entre 10 y 20 minutos.";
+  const cuando = (p.listo_el || p.error_el || "").slice(0, 10) === new Date().toISOString().slice(0, 10) ? "hoy" : diaCorto(new Date(new Date(p.listo_el || p.error_el).getTime() - 6 * 36e5).toISOString().slice(0, 10));
+  return (p.estado === "error" ? "No se pudo (" : "Última búsqueda (") + cuando + " " + horaDe(p.listo_el || p.error_el) + "): " + (p.nota || "sin detalle");
+}
+function pintarPedido() {
+  const e = $("#pedido-estado"), b = $("#pedir-mas");
+  if (!e || !b) return;
+  e.textContent = textoPedido(pedido);
+  b.disabled = !!pedido && (pedido.estado === "pendiente" || pedido.estado === "corriendo");
+  b.style.opacity = b.disabled ? ".45" : "";
+}
+async function verPedido() {
+  clearTimeout(relojPedido);
+  if (pestana !== "s") return;
+  const antes = pedido && pedido.estado;
+  try { pedido = await api("pedido"); } catch (e) { return; }
+  // terminó mientras la página estaba abierta: se vuelven a bajar los datos para que salgan los nuevos
+  if (antes === "corriendo" && pedido.estado === "listo") { await cargar(); return; }
+  pintarPedido();
+  if (pedido.estado === "pendiente" || pedido.estado === "corriendo") relojPedido = setTimeout(verPedido, 30000);
+}
+async function pedirMas() {
+  try { pedido = await api("pedido", { method: "POST", body: JSON.stringify({ estado: "pendiente" }) }); }
+  catch (e) { $("#pedido-estado").textContent = "No se pudo dejar el pedido. Probá de nuevo."; return; }
+  pintarPedido();
+  clearTimeout(relojPedido); relojPedido = setTimeout(verPedido, 30000);
 }
 
 async function marcar(caja, tipo) {
@@ -700,6 +736,7 @@ function copiar(texto) {
 
 $("#vista").addEventListener("click", (e) => {
   if (e.target.id === "releer") { chats = null; pintar(); return; }
+  if (e.target.id === "pedir-mas") { pedirMas(); return; }
   const ctl = e.target.closest(".ctl button");
   if (ctl) {
     if (ctl.dataset.orden) { ordenSeg = ctl.dataset.orden; prefs.set("orden", ordenSeg); }
