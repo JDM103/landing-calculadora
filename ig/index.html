@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Instagram hoy · Empowered Investor</title>
+<title>Prospección · Empowered Investor</title>
 <link rel="icon" href="/assets/logo-fondo-negro.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,6 +45,16 @@ h2{font-size:15px;margin:22px 0 10px;letter-spacing:.02em}
 .agenda .atrasada{border-color:#ffb454;color:var(--crema)}
 .agenda .atrasada em{color:#ffb454}
 .agenda .lista span{text-decoration:line-through}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--tinta2);border:1px solid var(--linea);border-radius:12px;padding:10px 10px 9px;text-align:left;color:var(--crema);min-width:0}
+.tile b{display:block;font-size:24px;line-height:1.15}
+.tile span{display:block;font-size:12px;color:var(--gris);line-height:1.3}
+.tile.ojo{border-color:var(--menta)}
+.tile.ojo b{color:var(--menta)}
+.nov{background:var(--tinta2);border-radius:14px;padding:12px 14px}
+.nov p{margin:0 0 8px;font-size:14px;overflow-wrap:anywhere}
+.nov p:last-child{margin:0}
+.nov .c{color:var(--gris);font-size:12px}
 .sub{color:var(--gris);font-size:13px;font-weight:400;margin-left:6px}
 .t{background:var(--tinta2);border-radius:14px;padding:14px;margin-bottom:12px;border-left:5px solid var(--linea)}
 .t.g0{border-color:var(--menta)}
@@ -81,14 +91,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 </head>
 <body>
 <div class="wrap">
-  <h1>Instagram hoy</h1>
+  <h1>Prospección</h1>
   <div class="muted" id="estado">Cargando…</div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tab-h" aria-selected="true">Hoy</button>
-    <button role="tab" id="tab-b" aria-selected="false">Escribirles</button>
-    <button role="tab" id="tab-s" aria-selected="false">Seguir</button>
-    <button role="tab" id="tab-g" aria-selected="false">Seguimientos</button>
     <button role="tab" id="tab-c" aria-selected="false">Confirmar</button>
+    <button role="tab" id="tab-g" aria-selected="false">Seguimientos</button>
+    <button role="tab" id="tab-s" aria-selected="false">Seguir</button>
+    <button role="tab" id="tab-b" aria-selected="false">DMs</button>
+    <button role="tab" id="tab-a" aria-selected="false">Automático</button>
   </div>
   <div id="vista"></div>
   <div class="pie">
@@ -112,7 +123,7 @@ let chats = null, cargandoChats = false, errorChats = "", mensajesPorChat = 12;
 const DIAS_CHATS = 90, DIAS_ESPERA = 3;
 const prefs = { get: (k, d) => { try { return localStorage.getItem("ig-" + k) || d; } catch (e) { return d; } },
                 set: (k, v) => { try { localStorage.setItem("ig-" + k, v); } catch (e) {} } };
-let ordenSeg = prefs.get("orden", "exito"), filtroSeg = prefs.get("filtro", "todos"), ordenHoy = prefs.get("hoy", "prioridad");
+let ordenSeg = prefs.get("orden", "exito"), filtroSeg = prefs.get("filtro", "todos");
 
 async function api(ruta, opciones = {}) {
   const r = await fetch("/api/ig/" + ruta, { ...opciones, headers: { "x-clave": clave, "Content-Type": "application/json" } });
@@ -140,21 +151,11 @@ async function cargar() {
   }
 }
 
-/* Plan del día: cuánto seguir y a cuántos escribirles, repartido en tandas para no hacer todo de un tirón
-   (lo que dispara los bloqueos de Instagram son muchas acciones seguidas, más que el total del día). */
-const PLAN = { seguido: 60, escrito: 30, tandas: [8, 12, 16, 20], cierre: 22, porHora: { seguido: 20, escrito: 10 } };
 const ahoraCR = () => new Date(Date.now() - 6 * 36e5);
 const hoyCR = () => ahoraCR().toISOString().slice(0, 10);
+const mananaCR = () => new Date(ahoraCR().getTime() + 864e5).toISOString().slice(0, 10);
 const horaTxt = (h) => { const m = Math.round((h % 1) * 60), e = Math.floor(h); return (e % 12 || 12) + (m ? ":" + String(m).padStart(2, "0") : "") + (e === 12 ? " md" : e < 12 ? " am" : " pm"); };
 const hechosHoy = (tipo) => Object.values(marcas[tipo] || {}).filter((v) => v === "hoy" || v === hoyCR()).length;
-/* Momento de cada marca, guardado en este navegador, para saber cuántas van en la última hora. */
-const momentos = {
-  leer() { try { return JSON.parse(localStorage.getItem("ig-momentos") || "{}"); } catch (e) { return {}; } },
-  sumar(tipo) { const m = this.leer(), desde = Date.now() - 36e5; m[tipo] = (m[tipo] || []).filter((x) => x > desde).concat(Date.now());
-    try { localStorage.setItem("ig-momentos", JSON.stringify(m)); } catch (e) {} },
-  enLaHora(tipo) { const desde = Date.now() - 36e5; return (this.leer()[tipo] || []).filter((x) => x > desde); },
-};
-const acumulado = (total, k) => Math.round(total * k / PLAN.tandas.length);
 
 function porEscribir() {
   const orden = (a, b) => (grupo(a) === 2) - (grupo(b) === 2) || porPrioridad(a, b) || (a.visto_el < b.visto_el ? 1 : a.visto_el > b.visto_el ? -1 : b.medicos - a.medicos);
@@ -170,66 +171,57 @@ function porSeguir(conLosDeHoy) {
       : (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : (a.clase !== "medico") - (b.clase !== "medico") || b.medicos - a.medicos));
 }
 
-/* Cómo va el día contra el plan. La meta baja sola si no hay tanta gente disponible. */
-function avance() {
-  const h = ahoraCR().getUTCHours() + ahoraCR().getUTCMinutes() / 60;
-  const k = PLAN.tandas.filter((x) => x <= h).length;                       // tandas que ya empezaron
-  const hasta = k < PLAN.tandas.length ? PLAN.tandas[k] : PLAN.cierre;        // hasta cuándo va la tanda de ahora
-  const disponibles = { seguido: porSeguir().length, escrito: porEscribir().filter(esMedico).length };
-  const r = { h, k, hasta };
-  for (const tipo of ["seguido", "escrito"]) {
-    const hechos = hechosHoy(tipo), meta = Math.min(PLAN[tipo], hechos + disponibles[tipo]);
-    const debe = Math.min(meta, acumulado(PLAN[tipo], k)), hora = momentos.enLaHora(tipo);
-    r[tipo] = { hechos, meta, debe, falta: Math.max(0, debe - hechos), hora: hora.length,
-      libre: hora.length >= PLAN.porHora[tipo] ? new Date(Math.min(...hora) + 36e5) : null };
+/* ---------- Lo que hizo el script solo (bitácoras seguir-auto.csv y escribir-auto.csv, últimos 14 días) ---------- */
+const auto = () => ({ seguir: [], escribir: [], ...((datos && datos.auto) || {}) });
+const SIGUIO = /segui|solicit/i;
+const autoDe = (dia) => ({ seguidos: auto().seguir.filter((x) => x.t.slice(0, 10) === dia && SIGUIO.test(x.r)),
+  dms: auto().escribir.filter((x) => x.t.slice(0, 10) === dia && x.r === "enviado") });
+/* ¿Contestó el DM automático? Hay un mensaje suyo posterior al envío en el chat leído en vivo. */
+const contestoDm = (x) => { const c = (chats || []).find((k) => k.u === x.u), desde = new Date(x.t.replace(" ", "T") + "-06:00").toISOString();
+  return !!c && (c.mensajes || []).some((m) => !m.yo && m.t > desde); };
+function pintarAuto() {
+  if (chats === null) { cargarChats(); return ""; }
+  const a = auto(), f = fichas(), dias = [...new Set(a.seguir.concat(a.escribir).map((x) => x.t.slice(0, 10)))].sort().reverse().slice(0, 7);
+  const nombre = (u) => '<a href="https://www.instagram.com/' + esc(u) + '/" target="_blank" rel="noopener">@' + esc(u) + "</a>" + (f[u] && f[u].nombre ? " " + esc(f[u].nombre) : "");
+  const enviados = a.escribir.filter((x) => x.r === "enviado"), resp = enviados.filter(contestoDm);
+  let h = '<div class="tiles"><div class="tile"><b>' + a.seguir.filter((x) => SIGUIO.test(x.r)).length + "</b><span>seguidos por el script, 14 días</span></div>" +
+    '<div class="tile"><b>' + enviados.length + "</b><span>DMs de bienvenida enviados</span></div>" +
+    '<div class="tile' + (resp.length ? " ojo" : "") + '"><b>' + resp.length + "</b><span>contestaron el DM</span></div></div>" +
+    '<p class="muted" style="margin-top:10px">El script sigue hasta ' + (a.tope_seguir || 40) + " médicos y manda hasta " + (a.tope_dm || 10) + " DMs de bienvenida por día, en tandas espaciadas." +
+    (a.pausa ? " <b>En pausa hasta " + esc(a.pausa) + "</b> porque Instagram mostró un aviso." : "") + (cargandoChats ? " Leyendo chats…" : "") + "</p>";
+  if (resp.length) h += "<h2>Contestaron el DM automático (" + resp.length + ')</h2><div class="nov">' + resp.map((x) => "<p>" + nombre(x.u) + ' <span class="c">DM del ' + diaCorto(x.t.slice(0, 10)) + "</span></p>").join("") + "</div>";
+  if (!dias.length) h += '<div class="aviso">Todavía no hay bitácora del script. Aparece después de la primera tanda.</div>';
+  for (const d of dias) {
+    const sg = a.seguir.filter((x) => x.t.slice(0, 10) === d), dm = a.escribir.filter((x) => x.t.slice(0, 10) === d);
+    h += "<h2>" + (d === hoyCR() ? "Hoy" : diaCorto(d)) + '<span class="sub">' + sg.filter((x) => SIGUIO.test(x.r)).length + " seguidos · " + dm.filter((x) => x.r === "enviado").length + ' DMs</span></h2><div class="nov">' +
+      (dm.length ? dm.map((x) => "<p><b>DM</b> " + x.t.slice(11, 16) + " · " + nombre(x.u) + (x.r === "enviado" ? (contestoDm(x) ? ' <span class="tag alta">contestó</span>' : "") : ' <span class="tag">' + esc(x.r) + "</span>") +
+        (x.m ? '<br><span class="c">' + esc(x.m) + "</span>" : "") + "</p>").join("") : "") +
+      (sg.length ? sg.map((x) => "<p><b>Seguido</b> " + x.t.slice(11, 16) + " · " + nombre(x.u) + (SIGUIO.test(x.r) ? "" : ' <span class="tag">' + esc(x.r) + "</span>") + (x.m ? ' <span class="c">' + esc(x.m) + "</span>" : "") + "</p>").join("") : "") +
+      (!dm.length && !sg.length ? '<p class="c">Sin movimiento.</p>' : "") + "</div>";
   }
-  return r;
+  return h;
 }
 
-function ritmo() {
-  const a = avance(), s = a.seguido, e = a.escrito;
-  const barra = (x, nombre) => '<div class="fila"><span>' + nombre + "</span><b>" + x.hechos + " de " + x.meta + "</b></div>" +
-    '<div class="barra" role="img" aria-label="' + nombre + ": " + x.hechos + " de " + x.meta + ", a esta hora deberías llevar " + x.debe + '">' +
-    '<i style="width:' + (x.meta ? Math.min(100, 100 * x.hechos / x.meta) : 0) + '%"></i>' +
-    (x.meta && x.debe ? '<u style="left:calc(' + Math.min(100, 100 * x.debe / x.meta) + '% - 2px)" title="A esta hora deberías llevar ' + x.debe + '"></u>' : "") + "</div>";
-  const partes = (ns, ne) => [ns ? "seguí a <b>" + ns + "</b>" : "", ne ? "escribiles a <b>" + ne + "</b>" : ""].filter(Boolean).join(" y ");
-  let clase = "", texto;
-  const tope = [s.libre && ["seguir", s.libre], e.libre && ["escribir", e.libre]].filter(Boolean)[0];
-  if (tope) {
-    clase = "alto";
-    texto = "Pará de " + tope[0] + " un rato: ya van " + PLAN.porHora[tope[0] === "seguir" ? "seguido" : "escrito"] + " en esta hora. Podés seguir a las <b>" +
-      horaTxt(new Date(tope[1].getTime() - 6 * 36e5).getUTCHours() + new Date(tope[1].getTime() - 6 * 36e5).getUTCMinutes() / 60) + "</b>.";
-  } else if (s.hechos >= s.meta && e.hechos >= e.meta) {
-    clase = "ok"; texto = "Listo por hoy: cumpliste el plan. Lo que quede es contestar a quien te escriba.";
-  } else if (a.k === 0) {
-    clase = "ok"; texto = "La primera tanda empieza a las <b>" + horaTxt(PLAN.tandas[0]) + "</b>: " + partes(acumulado(s.meta, 1), acumulado(e.meta, 1)) + ".";
-  } else if (s.falta || e.falta) {
-    texto = "Ahora: " + partes(s.falta, e.falta) + " antes de las <b>" + horaTxt(a.hasta) + "</b>." + (a.h >= PLAN.cierre ? " Ya pasó la hora de cierre: hacé una tanda corta y dejá el resto para mañana." : "");
-  } else {
-    clase = "ok"; texto = "Vas al día con el plan." + (a.k < PLAN.tandas.length ? " La próxima tanda es a las <b>" + horaTxt(a.hasta) + "</b>." : "");
-  }
-  // lo que viene después de la tanda de ahora
-  const luego = [];
-  for (let i = a.k; i < PLAN.tandas.length; i++) {
-    const ns = Math.max(0, Math.min(s.meta, acumulado(PLAN.seguido, i + 1)) - Math.max(s.hechos, s.debe));
-    const ne = Math.max(0, Math.min(e.meta, acumulado(PLAN.escrito, i + 1)) - Math.max(e.hechos, e.debe));
-    const antes = luego.reduce((x, y) => [x[0] + y[1], x[1] + y[2]], [0, 0]);
-    if (ns - antes[0] > 0 || ne - antes[1] > 0) luego.push([PLAN.tandas[i], Math.max(0, ns - antes[0]), Math.max(0, ne - antes[1])]);
-  }
-  // agenda del día: una fila por tanda, con lo que toca en cada una y cuánto de eso ya está hecho
-  const agenda = PLAN.tandas.map((hora, i) => {
-    const parte = (x, tipo) => { const antes = Math.min(x.meta, acumulado(PLAN[tipo], i)), cuota = Math.min(x.meta, acumulado(PLAN[tipo], i + 1)) - antes;
-      return { cuota, hechos: Math.max(0, Math.min(cuota, x.hechos - antes)) }; };
-    const ps = parte(s, "seguido"), pe = parte(e, "escrito"), lista = ps.hechos >= ps.cuota && pe.hechos >= pe.cuota;
-    const estado = lista ? "lista" : i === a.k - 1 ? "ahora" : i < a.k ? "atrasada" : "luego";
-    const cuenta = (p) => estado === "luego" || estado === "lista" || !p.cuota ? p.cuota : p.hechos + " de " + p.cuota;
-    return '<li class="' + estado + '"><span class="hora">' + horaTxt(hora) + "</span><span>Tanda " + (i + 1) + ": seguir " + cuenta(ps) + " y escribir " + cuenta(pe) + "</span>" +
-      "<em>" + { lista: "lista", ahora: "ahora", atrasada: "atrasada", luego: "" }[estado] + "</em></li>";
-  }).join("");
-  return barra(s, "Seguidos hoy") + barra(e, "DMs de apertura hoy") +
-    '<div class="ahora ' + clase + '" role="status">' + texto + "</div>" +
-    '<ol class="agenda" aria-label="Tandas de hoy">' + agenda + "</ol>" +
-    '<p class="luego">Tope por hora: ' + PLAN.porHora.seguido + " seguidos y " + PLAN.porHora.escrito + " DMs. En esta hora van " + s.hora + " y " + e.hora + ".</p>";
+/* ---------- Mensajes que Jose repite a mano en los chats ---------- */
+const PLANTILLAS = [
+  ["Sos médico?", "Sos médico o de otra área?"],
+  ["Pregunta de objetivo", "Y qué te gustaría lograr con inversiones? Lo pregunto porque a unos colegas les interesa retirarse antes, a otros bajar guardias, a otros que la plata no esté sentada en el banco"],
+  ["Pregunta de intención", "Y te interesa solo saber más del tema o te interesaría invertir?"],
+  ["Ofrecer la videollamada", "Te parece si lo vemos en una videollamada de 30 min? Te sirve mañana 4pm o el jueves 5pm?"],
+  ["Pedir el correo", "Pasame porfa un correo para mandarte la invitación"],
+  ["Reagendar", "Claro, no hay problema. Gracias por avisar! Podría el lunes 4pm o el miércoles 5pm, cuál te sirve más?"],
+  ["Curso gratis", "Por si te sirve, armé un curso corto de finanzas para médicos, es gratis. Te lo paso?"],
+];
+const pintarPlantillas = () => PLANTILLAS.map(([t, m], i) => '<div class="t" data-u="plantilla.' + i + '"><p class="quien">' + t + "</p>" +
+  '<textarea rows="3" aria-label="' + t + '">' + esc(m) + '</textarea><div class="b"><button data-accion="copiar">Copiar</button></div></div>').join("");
+
+/* ---------- Novedades: lo que se dijo por WhatsApp (Business y personal) y en llamadas. Lo arma Claude al leer los chats. ---------- */
+function pintarNovedades(dias) {
+  const d = (datos && datos.novedades) || {}, desde = new Date(ahoraCR().getTime() - dias * 864e5).toISOString().slice(0, 10);
+  const lote = (d.novedades || []).filter((n) => n.fecha >= desde).sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+  if (!lote.length) return '<p class="muted">Sin novedades anotadas en los últimos ' + dias + " días. Última lectura de WhatsApp: " + esc(d.corte || "sin fecha") + ".</p>";
+  return '<div class="nov">' + lote.map((n) => "<p><b>" + esc(n.quien) + "</b> " + esc(n.que) + '<br><span class="c">' + diaCorto(n.fecha) + " · " + esc(n.canal) + "</span></p>").join("") +
+    '</div><p class="muted" style="margin-top:6px">Última lectura de WhatsApp: ' + esc(d.corte || "sin fecha") + ".</p>";
 }
 
 const esMedico = (p) => p.clase === "medico" || p.clase === "probable";
@@ -460,40 +452,70 @@ function tarjetaLead(l) {
 /* ---------- Confirmar: las reuniones de hoy según el calendario, con el mensaje listo para mandar temprano ---------- */
 const horaDec = (h) => +h.slice(0, 2) + +h.slice(3) / 60;
 const aLas = (h) => (/^1($|:| )/.test(horaTxt(horaDec(h))) ? "a la " : "a las ") + horaTxt(horaDec(h));
-function mensajeConfirmar(r) {
+const DIA = (f) => ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][new Date(f + "T12:00:00Z").getUTCDay()];
+function mensajeConfirmar(r, vispera) {
   const n = r.saludo || primerNombre(r.nombre);   // saludo: cuando se le dice por dos nombres (Luis Diego)
-  return "Hola" + (n ? " " + n : "") + "! Nos vemos hoy " + aLas(r.hora) + " 😀" + (r.meet ? "\n\nTe dejo el enlace de la videollamada: " + r.meet : "");
+  const enlace = r.meet ? "\n\nTe dejo el enlace de la videollamada: " + r.meet : "";
+  if (vispera) return "Hola" + (n ? " " + n : "") + "! Te recuerdo que mañana " + DIA(r.fecha) + " nos vemos " + aLas(r.hora) + " 😀" + enlace;
+  return "Hola" + (n ? " " + n : "") + "! Nos vemos hoy " + aLas(r.hora) + " 😀" + enlace;
 }
 const reunionesDe = (dia) => (((datos && datos.reuniones) || {}).reuniones || []).filter((r) => r.fecha === dia).sort((a, b) => (a.hora < b.hora ? -1 : 1));
-const porConfirmarHoy = () => reunionesDe(hoyCR()).filter((r) => !marcas.cerrado[r.id]).length;
+const idVispera = (r) => (r.id + ".v").slice(-40);
+const faltaHoy = () => reunionesDe(hoyCR()).filter((r) => !marcas.cerrado[r.id]);
+const faltaManana = () => reunionesDe(mananaCR()).filter((r) => !marcas.cerrado[idVispera(r)]);
+const porConfirmarHoy = () => faltaHoy().length + faltaManana().length;
 function contactoReunion(r) {
   return [r.ig ? '<a href="https://www.instagram.com/' + esc(r.ig) + '/" target="_blank" rel="noopener">@' + esc(r.ig) + "</a>" + (r.ig_duda ? " (por confirmar que sea esa cuenta)" : "") : "",
     r.wa ? "WhatsApp +" + esc(r.wa) : "", esc(r.correo || "")].filter(Boolean).join(" · ") || "Sin contacto: no calzó con ninguna cuenta ni teléfono";
 }
-function tarjetaConfirmar(r) {
-  const hecho = !!marcas.cerrado[r.id];
+function tarjetaConfirmar(r, vispera) {
+  const id = vispera ? idVispera(r) : r.id, hecho = !!marcas.cerrado[id];
   const botones = [r.ig ? '<button data-accion="mandar" data-url="https://ig.me/m/' + esc(r.ig) + '">Copiar y abrir Instagram</button>' : "",
     r.wa ? '<button data-accion="mandar" data-url="https://wa.me/' + esc(r.wa) + '">Copiar y abrir WhatsApp</button>' : "",
     !r.ig && !r.wa && r.correo ? '<button data-accion="mandar" data-url="mailto:' + esc(r.correo) + '">Copiar y abrir correo</button>' : ""].join("");
-  return '<div class="t g0" data-u="' + esc(r.id) + '"' + (hecho ? ' style="opacity:.35"' : "") + ">" +
-    '<p class="quien">' + esc(horaTxt(horaDec(r.hora))) + " · " + esc(r.nombre) + "</p>" +
-    '<p class="m">' + contactoReunion(r) + "</p>" +
-    '<textarea rows="5" aria-label="Mensaje para ' + esc(r.nombre) + '">' + esc(mensajeConfirmar(r)) + "</textarea>" +
-    '<div class="b">' + botones + '<label><input type="checkbox" data-accion="cerrado" data-auto' + (hecho ? " checked" : "") + "> ya le confirmé</label></div></div>";
+  const antes = horaDec(r.hora) - 4;
+  return '<div class="t g0" data-u="' + esc(id) + '"' + (hecho ? ' style="opacity:.35"' : "") + ">" +
+    '<p class="quien">' + esc(horaTxt(horaDec(r.hora))) + " · " + esc(r.nombre) + '<span class="tag">' + (vispera ? "mañana " + DIA(r.fecha) : "hoy") + "</span></p>" +
+    '<p class="m">' + contactoReunion(r) + (vispera ? "" : " · mandalo unas 4 h antes" + (antes >= 7 ? " (" + horaTxt(antes) + ")" : "") + " y un toque 15 min antes") + "</p>" +
+    '<textarea rows="5" aria-label="Mensaje para ' + esc(r.nombre) + '">' + esc(mensajeConfirmar(r, vispera)) + "</textarea>" +
+    '<div class="b">' + botones + '<label><input type="checkbox" data-accion="cerrado" data-auto' + (hecho ? " checked" : "") + "> " + (vispera ? "ya le recordé" : "ya le confirmé") + "</label></div></div>";
 }
 function pintarConfirmar() {
-  const d = (datos && datos.reuniones) || {}, hoy = hoyCR(), deHoy = reunionesDe(hoy);
-  const dias = [...new Set((d.reuniones || []).map((r) => r.fecha).filter((f) => f > hoy))].sort();
-  const nombreDia = (f) => ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][new Date(f + "T12:00:00Z").getUTCDay()] + " " + diaCorto(f);
-  let h = '<p class="muted">Reuniones de hoy según tu calendario. Calendario leído el ' + esc(d.corte || "sin fecha") +
-    ": lo que se agende después de ese día no sale hasta la próxima lectura.</p>";
-  h += deHoy.length ? deHoy.map(tarjetaConfirmar).join("") : '<div class="aviso">Hoy no hay reuniones para confirmar.</div>';
-  if (dias.length) h += "<h2>Próximos días</h2>" + dias.map((f) => '<p class="lista"><b>' + nombreDia(f) + ":</b> " +
+  const d = (datos && datos.reuniones) || {}, hoy = hoyCR(), man = mananaCR(), deHoy = reunionesDe(hoy), deMan = reunionesDe(man);
+  const dias = [...new Set((d.reuniones || []).map((r) => r.fecha).filter((f) => f > man))].sort();
+  let h = '<p class="muted">Citas según tu calendario, leído el ' + esc(d.corte || "sin fecha") + ": lo que se agende después de ese día no sale hasta la próxima lectura.</p>";
+  h += "<h2>Hoy: recordatorio del mismo día (" + deHoy.length + ")</h2>" + (deHoy.length ? deHoy.map((r) => tarjetaConfirmar(r)).join("") : '<p class="muted">Hoy no hay citas.</p>');
+  h += "<h2>Mañana " + DIA(man) + ": recordales que tienen cita (" + deMan.length + ")</h2>" + (deMan.length ? deMan.map((r) => tarjetaConfirmar(r, true)).join("") : '<p class="muted">Mañana no hay citas.</p>');
+  if (dias.length) h += "<h2>Próximos días</h2>" + dias.map((f) => '<p class="lista"><b>' + DIA(f) + " " + diaCorto(f) + ":</b> " +
     reunionesDe(f).map((r) => esc(horaTxt(horaDec(r.hora))) + " " + esc(r.nombre) + (r.ig || r.wa ? "" : " (sin IG ni WhatsApp)")).join(" · ") + "</p>").join("");
   return h;
 }
+/* ---------- Prioridad: seguimientos con fecha (campos prioridad, toca y mensaje de leads-abiertos.json) ----------
+   La casilla vale hasta el día en que toca el próximo mensaje: ese día la persona vuelve a salir. */
+const conFecha = () => (((datos && datos.leads_abiertos) || {}).leads || []).filter((l) => l.toca && l.grupo !== "agendado").sort((a, b) => a.prioridad - b.prioridad);
+const tocado = (l) => { const m = marcas.cerrado[l.id]; return !!m && (m === "hoy" || m >= l.toca); };
+const contesto = (l) => !!l.ig && !l.ig_duda && (chats || []).some((c) => c.u === l.ig && c.t.slice(0, 10) >= l.fecha && (c.mensajes || []).length && !c.mensajes[0].yo);
+const tocanHoy = () => conFecha().filter((l) => !tocado(l) && (l.toca <= hoyCR() || contesto(l)));
+function tarjetaPrioridad(l) {
+  const botones = [l.wa ? '<button data-accion="mandar" data-url="https://wa.me/' + esc(l.wa) + '">Copiar y abrir WhatsApp</button>' : "",
+    l.ig ? '<button data-accion="mandar" data-url="https://ig.me/m/' + esc(l.ig) + '">Copiar y abrir Instagram</button>' : "",
+    !l.wa && !l.ig && l.correo ? '<button data-accion="mandar" data-url="mailto:' + esc(l.correo) + '">Copiar y abrir correo</button>' : ""].join("");
+  const contacto = [l.wa ? "WhatsApp +" + esc(l.wa) : "", l.ig ? "@" + esc(l.ig) + (l.ig_duda ? " (por confirmar)" : "") : "", esc(l.correo || "")].filter(Boolean).join(" · ") || "Sin contacto anotado";
+  return '<div class="t g0" data-u="' + esc(l.id) + '"><p class="quien">' + esc(l.nombre) + (l.dato ? '<span class="tag">' + esc(l.dato) + "</span>" : "") +
+    '<span class="tag">' + esc(l.origen) + "</span>" + (contesto(l) ? '<span class="tag alta">te contestó</span>' : "") + "</p>" +
+    '<p class="m">' + esc(l.estado) + " · toca: " + (l.toca < hoyCR() ? "desde el " : "") + diaCorto(l.toca) + "</p>" + '<p class="m">' + contacto + "</p>" +
+    '<textarea rows="4" aria-label="Mensaje para ' + esc(l.nombre) + '">' + esc(l.mensaje) + "</textarea>" +
+    '<div class="b">' + botones + '<label><input type="checkbox" data-accion="cerrado" data-auto> ya le di seguimiento</label></div></div>';
+}
+function pintarPrioridad() {
+  const ya = tocanHoy(), luego = conFecha().filter((l) => !tocado(l) && !ya.includes(l));
+  if (!ya.length && !luego.length) return "";
+  const dias = [...new Set(luego.map((l) => l.toca))].sort();
+  return "<h2>Prioridad: tocan hoy (" + ya.length + ")</h2>" + (ya.length ? ya.map(tarjetaPrioridad).join("") : '<p class="muted">Hoy no toca ninguno.</p>') +
+    dias.map((f) => '<p class="lista"><b>' + diaCorto(f) + ":</b> " + luego.filter((l) => l.toca === f).map((l) => esc(l.nombre)).join(" · ") + "</p>").join("");
+}
 function pintarLeads() {
-  const d = (datos && datos.leads_abiertos) || {}, todos = d.leads || [];
+  const d = (datos && datos.leads_abiertos) || {}, todos = (d.leads || []).filter((l) => l.grupo === "agendado" || !l.toca);
   if (!todos.length) return "";
   const de = (g) => todos.filter((l) => l.grupo === g).sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
   const faltan = todos.filter((l) => l.grupo !== "agendado" && !marcas.cerrado[l.id]).length;
@@ -528,41 +550,41 @@ function filasChats() {
   });
 }
 
-/* ---------- Hoy: el ritmo del día y lo siguiente por hacer, en orden ---------- */
+/* ---------- Hoy: tablero de prospección. Arriba los números, abajo lo que toca hacer a mano, en orden. ---------- */
+const MANUAL_SEGUIR = 20, MANUAL_DM = 5;
 function pintarHoy() {
   if (chats === null) { cargarChats(); return ""; }
-  const filas = filasChats().filter((x) => !x.cliente && !x.social), a = avance();
+  const filas = filasChats().filter((x) => !x.cliente && !x.social);
   const porExito = (x, y) => y.exito - x.exito || (x.c.t < y.c.t ? 1 : -1);
   const contestar = filas.filter((x) => x.estado === "debes").sort(porExito);
-  // seguimientos claros: médicos que ya contestaron y se quedaron callados, o gente del anuncio de noviembre
-  const claros = filas.filter((x) => (x.estado === "frio" || x.estado === "sinrespuesta") && (x.origen === "anuncio NOVIEMBRE" || (x.medico && x.intencion))).sort(porExito);
-  const hace45 = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10);
-  const leads = (((datos && datos.leads_abiertos) || {}).leads || []).filter((l) => l.grupo === "sin_agenda" && !marcas.cerrado[l.id] && l.fecha >= hace45)
-    .sort((x, y) => (x.fecha < y.fecha ? 1 : -1));
+  const conToca = tocanHoy(), rHoy = faltaHoy(), rMan = faltaManana(), au = autoDe(hoyCR());
   const escribir = porEscribir().filter(esMedico), seguir = porSeguir();
-  const cuantos = (falta, lote) => Math.min(lote.length, Math.max(falta, 5), 15);
-  const nE = cuantos(a.escrito.falta, escribir), nS = cuantos(a.seguido.falta, seguir);
-  const hoy = hoyCR(), tocados = (chats || []).filter((c) => (c.mensajes || []).some((m) => m.yo && new Date(new Date(m.t).getTime() - 6 * 36e5).toISOString().slice(0, 10) === hoy)).length;
-  const seccion = (n, titulo, total, mostrados, cuerpo) => !mostrados ? "" :
-    "<h2>" + n + ". " + titulo + '<span class="sub">' + (mostrados < total ? mostrados + " de " + total : total) + "</span></h2>" + cuerpo;
-  let h = '<div class="ritmo" id="ritmo">' + ritmo() + "</div>" +
-    '<p class="muted" style="margin-top:10px">Te toca contestar: <b>' + contestar.length + "</b> · chats que tocaste hoy: " + tocados + (cargandoChats ? " · leyendo chats…" : "") + "</p>";
+  const sH = hechosHoy("seguido"), dH = hechosHoy("escrito");
+  const tile = (n, txt, ir, ojo) => '<button class="tile' + (ojo && n ? " ojo" : "") + '" data-ir="' + ir + '"><b>' + n + "</b><span>" + txt + "</span></button>";
+  let h = '<div class="tiles">' +
+    tile(reunionesDe(hoyCR()).length, "citas hoy" + (rHoy.length ? " · " + rHoy.length + " sin confirmar" : ""), "c", rHoy.length) +
+    tile(reunionesDe(mananaCR()).length, "citas mañana" + (rMan.length ? " · " + rMan.length + " sin recordar" : ""), "c", rMan.length) +
+    tile(contestar.length, "te toca contestar", "g", true) +
+    tile(conToca.length, "seguimientos de hoy", "g", true) +
+    tile(sH, "seguidos hoy · " + au.seguidos.length + " el script", "a") +
+    tile(dH, "DMs de apertura hoy · " + au.dms.length + " el script", "a") + "</div>" +
+    (cargandoChats ? '<p class="muted" style="margin-top:8px">Leyendo chats…</p>' : "");
   if (errorChats) h += '<div class="aviso">' + esc(errorChats) + "</div>";
-  h += '<div class="ctl"><span>Ordenar</span>' + [["prioridad", "Lo más importante"], ["prospeccion", "Prospección primero"]].map(([v, txt]) =>
-    '<button data-hoy="' + v + '" aria-pressed="' + (ordenHoy === v) + '">' + txt + "</button>").join("") + "</div>";
-  const partes = {
-    contestar: ["Contestá primero: te escribieron y no has respondido", contestar.length, Math.min(contestar.length, 6), () => contestar.slice(0, 6).map(tarjetaChat).join("")],
-    leads: ["Leads que dejaron sus datos y no agendaron", leads.length, Math.min(leads.length, 3), () => leads.slice(0, 3).map(tarjetaLead).join("")],
-    claros: ["Seguimientos claros: médicos que ya contestaron, o del anuncio de noviembre, y se quedaron callados", claros.length, Math.min(claros.length, 5), () => claros.slice(0, 5).map(tarjetaChat).join("")],
-    escribir: ["DM de apertura a estos médicos que ya te siguen", escribir.length, nE, () => escribir.slice(0, nE).map(tarjetaEscribir).join("")],
-    seguir: ["Seguí a estos médicos", seguir.length, nS, () => seguir.slice(0, nS).map(tarjetaSeguir).join("")],
-  };
-  // prospección primero: seguir y abrir conversación arriba; lo que es contestar y dar seguimiento queda abajo
-  const ordenPartes = ordenHoy === "prospeccion" ? ["seguir", "escribir", "contestar", "leads", "claros"] : ["contestar", "leads", "claros", "escribir", "seguir"];
   let n = 0;
-  for (const k of ordenPartes) { const [titulo, total, mostrados, cuerpo] = partes[k]; if (mostrados) h += seccion(++n, titulo, total, mostrados, cuerpo()); }
-  if (!n && !cargandoChats) h += '<div class="aviso">No hay nada pendiente por ahora. Mañana la corrida trae más.</div>';
-  if (!cargandoChats) h += '<div class="pie"><button id="releer">Volver a leer los chats y armar la siguiente tanda</button></div>';
+  const sec = (titulo, total, mostrados, cuerpo) => { if (mostrados) h += "<h2>" + (++n) + ". " + titulo + '<span class="sub">' + (mostrados < total ? mostrados + " de " + total : total) + "</span></h2>" + cuerpo; };
+  sec("Recordatorio a las citas de hoy", rHoy.length, rHoy.length, rHoy.map((r) => tarjetaConfirmar(r)).join(""));
+  sec("Recordales la cita de mañana", rMan.length, rMan.length, rMan.map((r) => tarjetaConfirmar(r, true)).join(""));
+  sec("Contestá: te escribieron y no has respondido", contestar.length, Math.min(contestar.length, 6), contestar.slice(0, 6).map(tarjetaChat).join(""));
+  sec("Seguimientos que tocan hoy", conToca.length, conToca.length, conToca.map(tarjetaPrioridad).join(""));
+  h += "<h2>" + (++n) + ". Novedades de WhatsApp y llamadas</h2>" + pintarNovedades(4);
+  const nS = Math.min(seguir.length, MANUAL_SEGUIR), nE = Math.min(escribir.length, MANUAL_DM);
+  h += "<h2>" + (++n) + ". Para seguir a mano" + '<span class="sub">' + nS + " de " + seguir.length + "</span></h2>" +
+    (nS ? "" : '<p class="muted">No quedan médicos sugeridos sin seguir. En la pestaña Seguir podés pedir más.</p>') +
+    (nS && nS < MANUAL_SEGUIR ? '<p class="muted">Solo quedan ' + nS + " sugeridos sin seguir; en la pestaña Seguir podés pedir más.</p>" : "") +
+    seguir.slice(0, nS).map(tarjetaSeguir).join("");
+  sec("DMs de apertura listos para mandar a mano", escribir.length, nE, escribir.slice(0, nE).map(tarjetaEscribir).join(""));
+  h += "<details><summary>Mensajes que repetís en los chats (" + PLANTILLAS.length + ")</summary>" + pintarPlantillas() + "</details>";
+  if (!cargandoChats) h += '<div class="pie"><button id="releer">Volver a leer los chats</button></div>';
   return h;
 }
 
@@ -594,6 +616,7 @@ function pintarSeguimientos() {
   h += fila("Ordenar", "orden", ordenSeg, [["exito", "Probabilidad de éxito"], ["intencion", "Intención"], ["fecha", "Fecha"]]) +
        fila("Ver", "filtro", filtroSeg, [["todos", "Todos"], ["medicos", "Médicos"], ["alta", "Intención alta"], ["respondio", "Respondieron"], ["noviembre", "Anuncio NOVIEMBRE"]]);
   if (errorChats) h += '<div class="aviso">' + esc(errorChats) + "</div>";
+  h += pintarPrioridad();
   h += bloque("Te toca contestar", debes, true);
   h += bloque("Darles seguimiento", seguir, true);
   if (!cargandoChats && !errorChats && !debes.length && !seguir.length) h += '<div class="aviso">' + (filtroSeg === "todos" ? "No hay chats pendientes." : "Con este filtro no hay chats pendientes arriba; mirá los bloques de abajo.") + "</div>";
@@ -611,27 +634,25 @@ function pintarSeguimientos() {
 const enlaces = (lista) => lista.map((p) => '<a href="https://www.instagram.com/' + esc(p.usuario) + '/" target="_blank" rel="noopener">@' + esc(p.usuario) + "</a>").join(" · ");
 
 function pintar() {
-  $("#tab-h").setAttribute("aria-selected", pestana === "h");
-  $("#tab-b").setAttribute("aria-selected", pestana === "b");
-  $("#tab-s").setAttribute("aria-selected", pestana === "s");
-  $("#tab-g").setAttribute("aria-selected", pestana === "g");
-  $("#tab-c").setAttribute("aria-selected", pestana === "c");
+  for (const k of "hcgsba") $("#tab-" + k).setAttribute("aria-selected", pestana === k);
   $("#tab-c").textContent = "Confirmar" + (datos && porConfirmarHoy() ? " (" + porConfirmarHoy() + ")" : "");
   if (pestana === "c") {
     if (!datos) { $("#estado").textContent = "Todavía no hay datos."; $("#vista").innerHTML = ""; return; }
-    $("#estado").textContent = "Mensajes de confirmación para mandar temprano.";
+    $("#estado").textContent = "Recordatorio el día antes y el mismo día.";
     $("#vista").innerHTML = pintarConfirmar(); return;
   }
   if (pestana === "h" && !datos) { $("#estado").textContent = "Todavía no hay datos. Se llenan con la corrida diaria de la compu."; $("#vista").innerHTML = ""; return; }
-  if (pestana === "g" || pestana === "h") {
+  if (pestana === "a" && !datos) { $("#estado").textContent = "Todavía no hay datos."; $("#vista").innerHTML = ""; return; }
+  if (pestana === "g" || pestana === "h" || pestana === "a") {
     // la lista se repinta mientras llegan las páginas: se conservan los textos editados y los bloques abiertos
     const sinCuenta = (s) => s.textContent.replace(/ \(\d+\)$/, "");
     const abiertos = [...document.querySelectorAll("#vista details[open] > summary")].map(sinCuenta);
     const escritos = {};
     document.querySelectorAll("#vista .t textarea").forEach((a) => { if (a.value !== a.defaultValue) escritos[a.closest(".t").dataset.u] = a.value; });
     $("#estado").textContent = pestana === "h" ? "Lo de hoy, en orden. Última lectura de Instagram: " + (datos.actualizado || "sin fecha")
+      : pestana === "a" ? "Lo que hizo el script solo. Bitácora subida el " + (datos.actualizado || "sin fecha")
       : "Chats leídos en vivo de Instagram. Los mensajes no se guardan en la página.";
-    $("#vista").innerHTML = pestana === "h" ? pintarHoy() : pintarSeguimientos();
+    $("#vista").innerHTML = pestana === "h" ? pintarHoy() : pestana === "a" ? pintarAuto() : pintarSeguimientos();
     document.querySelectorAll("#vista details > summary").forEach((s) => { if (abiertos.includes(sinCuenta(s))) s.parentNode.open = true; });
     document.querySelectorAll("#vista .t textarea").forEach((a) => { const v = escritos[a.closest(".t").dataset.u]; if (v != null) a.value = v; });
     return;
@@ -643,6 +664,7 @@ function pintar() {
     const faltan = porEscribir();
     const hechos = datos.seguidores.filter(yaEscrito);
     const titulos = ["Primero: especialidades prioritarias, con más médicos clientes en común arriba", "Otros médicos"];
+    h += '<details><summary>Mensajes que repetís en los chats (' + PLANTILLAS.length + ")</summary>" + pintarPlantillas() + "</details>";
     h += '<p class="muted">Médicos por escribirles: <b>' + faltan.filter(esMedico).length + "</b> · ya con chat: " + hechos.length +
          " · seguidores leídos: " + datos.seguidores.length + "</p>";
     for (const g of [0, 1]) {
@@ -678,12 +700,17 @@ function pintar() {
   $("#vista").innerHTML = h;
 }
 
-/* ---------- Más sugerencias para seguir: se le pide a la compu, que es la única que lee Instagram ---------- */
+/* ---------- Más sugerencias para seguir: se le pide a la compu, que es la única que lee Instagram ----------
+   El botón deja el pedido anotado y abre el enlace ei-instagram://, que en la compu de Jose está registrado
+   en Windows para arrancar el script en el acto (sin nada revisando cada tantos minutos). Desde el celular
+   ese enlace no abre nada: el pedido queda anotado y arranca cuando se toque el botón en la compu. */
+const ES_CELULAR = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 let pedido = null, relojPedido = null;
 const horaDe = (iso) => { const d = new Date(new Date(iso).getTime() - 6 * 36e5); return horaTxt(d.getUTCHours() + d.getUTCMinutes() / 60); };
 function textoPedido(p) {
   if (!p || !p.estado) return "";
-  if (p.estado === "pendiente") return "Pedido a las " + horaDe(p.pedido_el) + ". La compu lo toma en unos 5 minutos, si está encendida y despierta.";
+  if (p.estado === "pendiente") return "Pedido a las " + horaDe(p.pedido_el) + (ES_CELULAR ? ". Desde el celular no se puede arrancar la compu: tocá este botón en la compu."
+    : ". Si no arrancó (la primera vez Chrome pregunta si puede abrir EI Instagram: decile que sí), tocá el botón otra vez.");
   if (p.estado === "corriendo") return "La compu está leyendo Instagram desde las " + horaDe(p.corriendo_el) + ". Tarda entre 10 y 20 minutos.";
   const cuando = (p.listo_el || p.error_el || "").slice(0, 10) === new Date().toISOString().slice(0, 10) ? "hoy" : diaCorto(new Date(new Date(p.listo_el || p.error_el).getTime() - 6 * 36e5).toISOString().slice(0, 10));
   return (p.estado === "error" ? "No se pudo (" : "Última búsqueda (") + cuando + " " + horaDe(p.listo_el || p.error_el) + "): " + (p.nota || "sin detalle");
@@ -692,7 +719,7 @@ function pintarPedido() {
   const e = $("#pedido-estado"), b = $("#pedir-mas");
   if (!e || !b) return;
   e.textContent = textoPedido(pedido);
-  b.disabled = !!pedido && (pedido.estado === "pendiente" || pedido.estado === "corriendo");
+  b.disabled = !!pedido && pedido.estado === "corriendo";
   b.style.opacity = b.disabled ? ".45" : "";
 }
 async function verPedido() {
@@ -709,15 +736,17 @@ async function pedirMas() {
   try { pedido = await api("pedido", { method: "POST", body: JSON.stringify({ estado: "pendiente" }) }); }
   catch (e) { $("#pedido-estado").textContent = "No se pudo dejar el pedido. Probá de nuevo."; return; }
   pintarPedido();
-  clearTimeout(relojPedido); relojPedido = setTimeout(verPedido, 30000);
+  // arranca el script en la compu; con un pedido ya pendiente, tocar de nuevo solo vuelve a intentar el arranque
+  if (!ES_CELULAR && pedido.estado === "pendiente") {
+    location.href = "ei-instagram://buscar";   // enlace de programa: la página no se va de donde está
+  }
+  clearTimeout(relojPedido); relojPedido = setTimeout(verPedido, 15000);
 }
 
 async function marcar(caja, tipo) {
   const t = caja.closest(".t"), u = t.dataset.u;
   if (caja.checked) marcas[tipo][u] = "hoy"; else delete marcas[tipo][u];
   t.style.opacity = caja.checked ? ".35" : "";
-  if (caja.checked && PLAN.porHora[tipo]) momentos.sumar(tipo);
-  refrescarRitmo();
   $("#tab-c").textContent = "Confirmar" + (porConfirmarHoy() ? " (" + porConfirmarHoy() + ")" : "");
   // las marcas salen de una en una, en orden, para que ninguna pise a la anterior
   const envio = cola.then(() => api("marca", { method: "POST", body: JSON.stringify({ usuario: u, tipo, valor: caja.checked }) }));
@@ -726,26 +755,37 @@ async function marcar(caja, tipo) {
   catch (e) { caja.checked = !caja.checked; t.style.opacity = ""; if (caja.checked) marcas[tipo][u] = "hoy"; else delete marcas[tipo][u]; $("#estado").textContent = "No se pudo guardar la marca. Probá de nuevo."; }
 }
 
-function refrescarRitmo() { const r = $("#ritmo"); if (r && pestana === "h") r.innerHTML = ritmo(); }
-setInterval(refrescarRitmo, 60000);
 
 function copiar(texto) {
   if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(texto).catch(() => {});
   return Promise.resolve();
 }
 
+/* Instagram se abre siempre en UNA ventana aparte de Chrome, pegada a la derecha de la pantalla, y cada perfil
+   nuevo reemplaza al anterior ahí mismo. Así /ig queda a la vista y no hay que volver a su pestaña después de
+   cada seguido (pedido de Jose, 4 dic 2026). En el celular el navegador lo abre como pestana normal. */
+function abrirAparte(url) {
+  const ancho = Math.max(480, Math.min(760, Math.round(screen.availWidth * 0.42)));
+  const v = window.open(url, "ig-perfil", "popup=yes,width=" + ancho + ",height=" + screen.availHeight +
+    ",left=" + ((screen.availLeft || 0) + screen.availWidth - ancho) + ",top=" + (screen.availTop || 0));
+  if (!v) { window.open(url, "_blank", "noopener"); return; }
+  // no se le quita el opener: sin ese vínculo Chrome deja de encontrar la ventana por su nombre y abriría una nueva cada vez
+  try { v.focus(); } catch (err) {}
+}
 $("#vista").addEventListener("click", (e) => {
   if (e.target.id === "releer") { chats = null; pintar(); return; }
   if (e.target.id === "pedir-mas") { pedirMas(); return; }
   const ctl = e.target.closest(".ctl button");
   if (ctl) {
     if (ctl.dataset.orden) { ordenSeg = ctl.dataset.orden; prefs.set("orden", ordenSeg); }
-    if (ctl.dataset.hoy) { ordenHoy = ctl.dataset.hoy; prefs.set("hoy", ordenHoy); }
     if (ctl.dataset.filtro) { filtroSeg = ctl.dataset.filtro; prefs.set("filtro", filtroSeg); }
     pintar(); return;
   }
+  const ir = e.target.closest("button[data-ir]");
+  if (ir) { pestana = ir.dataset.ir; pintar(); window.scrollTo(0, 0); return; }
   const b = e.target.closest("button[data-accion]");
   if (!b) return;
+  if (b.dataset.accion === "copiar") { const a = b.closest(".t").querySelector("textarea"); a.select(); try { document.execCommand("copy"); } catch (err) {} copiar(a.value); b.textContent = "Copiado"; setTimeout(() => { b.textContent = "Copiar"; }, 1500); return; }
   const t = b.closest(".t"), perfil = "https://www.instagram.com/" + t.dataset.u + "/";
   if (b.dataset.accion === "mandar") {
     const a = t.querySelector("textarea");
@@ -759,17 +799,20 @@ $("#vista").addEventListener("click", (e) => {
   // en Confirmar la casilla es "ya le confirmé" (data-auto) y también se marca sola
   const caja = t.querySelector('input[data-accion="' + tipo + '"]') || (b.dataset.accion === "mandar" && t.querySelector("input[data-auto]"));
   if (caja && !caja.checked) { caja.checked = true; marcar(caja, caja.dataset.accion); }
-  window.open(b.dataset.url ? b.dataset.url + (/^https:\/\/wa\.me/.test(b.dataset.url) ? "?text=" + encodeURIComponent(t.querySelector("textarea").value) : "") : perfil, "_blank", "noopener");
+  if (!b.dataset.url || /^https:\/\/ig\.me\//.test(b.dataset.url)) { abrirAparte(b.dataset.url || perfil); return; }
+  window.open(b.dataset.url + (/^https:\/\/wa\.me/.test(b.dataset.url) ? "?text=" + encodeURIComponent(t.querySelector("textarea").value) : ""), "_blank", "noopener");
+});
+/* Los enlaces @usuario también van a la ventana aparte de Instagram. */
+document.addEventListener("click", (e) => {
+  const a = e.target.closest('a[href^="https://www.instagram.com/"]');
+  if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault(); abrirAparte(a.href);
 });
 $("#vista").addEventListener("change", (e) => {
   const c = e.target.closest("input[data-accion]");
   if (c) marcar(c, c.dataset.accion);
 });
-$("#tab-h").onclick = () => { pestana = "h"; pintar(); };
-$("#tab-b").onclick = () => { pestana = "b"; pintar(); };
-$("#tab-s").onclick = () => { pestana = "s"; pintar(); };
-$("#tab-g").onclick = () => { pestana = "g"; pintar(); };
-$("#tab-c").onclick = () => { pestana = "c"; pintar(); };
+for (const k of "hcgsba") $("#tab-" + k).onclick = () => { pestana = k; pintar(); };
 $("#copiar-link").onclick = async (e) => {
   await copiar(location.origin + location.pathname + "#k=" + encodeURIComponent(clave));
   e.target.textContent = "Link copiado. Mandátelo solo a vos";
