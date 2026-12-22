@@ -453,6 +453,9 @@ function tarjetaLead(l) {
 const horaDec = (h) => +h.slice(0, 2) + +h.slice(3) / 60;
 const aLas = (h) => (/^1($|:| )/.test(horaTxt(horaDec(h))) ? "a la " : "a las ") + horaTxt(horaDec(h));
 const DIA = (f) => ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][new Date(f + "T12:00:00Z").getUTCDay()];
+/* WhatsApp Web rompe los emojis que llegan por el enlace wa.me (salen como un rombo con signo de pregunta):
+   al enlace va el texto sin emojis; en el portapapeles queda completo. */
+const sinEmoji = (s) => s.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "").replace(/[ \t]+(\n|$)/g, "$1");
 function mensajeConfirmar(r, vispera) {
   const n = r.saludo || primerNombre(r.nombre);   // saludo: cuando se le dice por dos nombres (Luis Diego)
   const enlace = r.meet ? "\n\nTe dejo el enlace de la videollamada: " + r.meet : "";
@@ -800,7 +803,7 @@ $("#vista").addEventListener("click", (e) => {
   const caja = t.querySelector('input[data-accion="' + tipo + '"]') || (b.dataset.accion === "mandar" && t.querySelector("input[data-auto]"));
   if (caja && !caja.checked) { caja.checked = true; marcar(caja, caja.dataset.accion); }
   if (!b.dataset.url || /^https:\/\/ig\.me\//.test(b.dataset.url)) { abrirAparte(b.dataset.url || perfil); return; }
-  window.open(b.dataset.url + (/^https:\/\/wa\.me/.test(b.dataset.url) ? "?text=" + encodeURIComponent(t.querySelector("textarea").value) : ""), "_blank", "noopener");
+  window.open(b.dataset.url + (/^https:\/\/wa\.me/.test(b.dataset.url) ? "?text=" + encodeURIComponent(sinEmoji(t.querySelector("textarea").value)) : ""), "_blank", "noopener");
 });
 /* Los enlaces @usuario también van a la ventana aparte de Instagram. */
 document.addEventListener("click", (e) => {
